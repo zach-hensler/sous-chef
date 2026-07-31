@@ -46,9 +46,9 @@ public static class Rand {
             return String(Int(min, max));
         }
 
-        public static DateTime Date() {
+        public static DateTime Date(int maxMonthsAgo) {
             return DateTime.UtcNow
-                .AddMonths(-1*Int(0, 12))
+                .AddMonths(-1*Int(0, maxMonthsAgo))
                 .AddDays(-1*Int(0, 12))
                 .AddMinutes(-1*Int(0, 12))
                 .AddSeconds(-1*Int(0, 12))
@@ -127,7 +127,7 @@ public static class Rand {
                 return new ErrorHistoryDb {
                     Source = Primitive.String(),
                     Message = Primitive.String(),
-                    OccurredAt = Primitive.Date()
+                    OccurredAt = Primitive.Date(3)
                 };
             }
 
@@ -150,7 +150,7 @@ public static class Rand {
                     VersionId = version,
                     Rating = Primitive.Int(0, 5),
                     Comment = Copy.Sentence(),
-                    CreatedAt = Primitive.Date()
+                    CreatedAt = Primitive.Date(6)
                 };
             }
 
@@ -159,7 +159,7 @@ public static class Rand {
                     VersionId = new VersionId(0),
                     Message = Copy.Sentence(),
                     RecipeId = recipeId,
-                    CreatedAt = Primitive.Date()
+                    CreatedAt = Primitive.Date(6)
                 };
             }
 
@@ -190,7 +190,7 @@ public static class Rand {
                     Reference = Primitive.String(),
                     Completed = false,
                     WishlistId = new WishlistId(0),
-                    CreatedAt = Primitive.Date()
+                    CreatedAt = Primitive.Date(12)
                 };
             }
         }

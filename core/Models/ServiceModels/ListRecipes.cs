@@ -12,12 +12,14 @@ public record ListRecipesResponse {
         public required Categories Category { get; init; }
         public required VersionId LatestVersionId { get; init; }
         public required float AvgScore { get; init; }
+        public required DateTime? LastCreated { get; init; }
     }
     public required List<RecipeItem> Items { get; init; }
 }
 
 [JsonConverter(typeof(JsonStringEnumConverter))]
 public enum SortStrategies {
+    Recent,
     Favorites,
     Newest,
     Oldest,

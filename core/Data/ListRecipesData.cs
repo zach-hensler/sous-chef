@@ -6,12 +6,12 @@ namespace core.Data;
 
 public static class ListRecipesData {
     public static async Task<List<ListRecipesResponse.RecipeItem>> Get(ListRecipesRequest request, DbConnection conn) {
-        var orderBy = request.SortStrategy switch {
+        var orderBy = (request.SortStrategy ?? SortStrategies.Recent) switch {
             SortStrategies.Alphabetical => "r.name",
             SortStrategies.Favorites => "AvgScore DESC NULLS LAST",
             SortStrategies.Newest => "MIN(rv.created_at) DESC",
             SortStrategies.Oldest => "MIN(rv.created_at)",
-            null => "MAX(rv.created_at) DESC;",
+            SortStrategies.Recent => "MAX(c.created_at) DESC NULLS LAST",
             _ => throw new ArgumentOutOfRangeException()
         };
         var categoryFilter = request.CategoryFilter?.ToString();
@@ -20,7 +20,8 @@ public static class ListRecipesData {
                 SELECT
                     r.*,
                     MAX(rv.version_id) as LatestVersionId,
-                    AVG(c.rating) as AvgScore
+                    AVG(c.rating) as AvgScore,
+                    MAX(c.created_at) as LastCreated
                 FROM recipes r
                 INNER JOIN recipe_versions rv ON rv.recipe_id = r.recipe_id
                 LEFT JOIN recipe_comments c on rv.version_id = c.version_id

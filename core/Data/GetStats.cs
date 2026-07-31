@@ -13,17 +13,22 @@ public record RecipeMonthlyCount {
 
 public record TotalMonthlyCount {
     public required DateOnly MonthStart { get; init; }
-    public required int Count { get; init; }
+    public required int RecipesMadeCount { get; init; }
+    public required int RecipesAddedCount { get; init; }
 }
 
 public static class GetStats {
     public static async Task<List<TotalMonthlyCount>> GetTotalCountsByMonth(DbConnection conn) {
         return (await conn.QueryAsync<TotalMonthlyCount>(
                 """
-                SELECT to_char(created_at, 'MM-01-YYYY') as month_start, count(*)
+                SELECT
+                    to_char(recipe_comments.created_at, 'MM-01-YYYY') as MonthStart,
+                    count(*) as RecipesMadeCount,
+                    count(DISTINCT recipe_versions.recipe_id) as RecipesAddedCount
                 FROM recipe_comments
-                GROUP BY month_start
-                ORDER BY month_start;
+                INNER JOIN recipe_versions ON recipe_comments.version_id = recipe_versions.version_id
+                GROUP BY MonthStart
+                ORDER BY MonthStart;
                 """))
             .ToList();
     }

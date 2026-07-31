@@ -11,25 +11,43 @@ public record LineChartData {
     }
 
     public List<string> Labels { get; init; } = [];
-    public List<Point>? DataSet { get; init; }
+    public List<Point>? RecipeMadeDataset { get; init; }
+    public List<Point>? RecipeAddedDataset { get; init; }
 
     public LineChartData(DateOnly start, DateOnly end, List<TotalMonthlyCount>? datapoints) {
         if (datapoints == null) {
             return;
         }
-            
-        DataSet = datapoints
+
+        RecipeMadeDataset = datapoints
             .Select(p => new Point {
                 x = p.MonthStart.ToString(),
-                y = p.Count.ToString()
+                y = p.RecipesMadeCount.ToString()
+            })
+            .ToList();
+
+        RecipeAddedDataset = datapoints
+            .Select(p => new Point {
+                x = p.MonthStart.ToString(),
+                y = p.RecipesAddedCount.ToString()
             })
             .ToList();
 
         // pad returned dates w/ zeroes
         for (var day = start; day <= end; day = day.AddMonths(1)) {
             Labels.Add(day.ToString());
-            if (!DataSet.Exists(d => d.x == day.ToString())) {
-                DataSet.Add(new Point {
+            if (!RecipeMadeDataset.Exists(d => d.x == day.ToString())) {
+                RecipeMadeDataset.Add(new Point {
+                    x = day.ToString(),
+                    y = "0"
+                });
+            }
+        }
+        
+        // pad returned dates w/ zeroes
+        for (var day = start; day <= end; day = day.AddMonths(1)) {
+            if (!RecipeAddedDataset.Exists(d => d.x == day.ToString())) {
+                RecipeAddedDataset.Add(new Point {
                     x = day.ToString(),
                     y = "0"
                 });
@@ -37,7 +55,8 @@ public record LineChartData {
         }
 
         // re-sort because of newly added zeroes
-        DataSet.Sort((a,b) => DateTime.Parse(a.x).CompareTo(DateTime.Parse(b.x)));
+        RecipeMadeDataset.Sort((a,b) => DateTime.Parse(a.x).CompareTo(DateTime.Parse(b.x)));
+        RecipeAddedDataset.Sort((a,b) => DateTime.Parse(a.x).CompareTo(DateTime.Parse(b.x)));
     }
 }
 

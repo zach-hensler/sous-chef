@@ -12,10 +12,16 @@
                 type: 'line',
                 data: {
                     labels: @Json.Serialize(Model?.LineChart?.Labels),
-                    datasets: [{
-                        label: 'Recipes Made',
-                        data: @Json.Serialize(Model?.LineChart?.DataSet)
-                    }]
+                    datasets: [
+                        {
+                            label: 'Recipes Made',
+                            data: @Json.Serialize(Model?.LineChart?.RecipeMadeDataset)
+                        },
+                        {
+                            label: 'Recipes Added',
+                            data: @Json.Serialize(Model?.LineChart?.RecipeAddedDataset)
+                        }
+                    ]
                 },
                 options: {
                     scales: {

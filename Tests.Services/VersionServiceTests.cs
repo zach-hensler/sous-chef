@@ -19,7 +19,7 @@ public class VersionServiceTests: Sequential {
                 VersionId = createRes!.VersionId,
                 Rating = Rand.Primitive.Int(0, 5),
                 Comment = Rand.Primitive.String(),
-                CreatedAt = Rand.Primitive.Date()
+                CreatedAt = Rand.Primitive.Date(5)
             });
         }
 

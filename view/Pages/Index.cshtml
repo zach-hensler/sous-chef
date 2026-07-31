@@ -28,7 +28,9 @@
             name="order"
             hx-get="/Index?handler=WithFilter"
             hx-target="#recipe-list-container">
-            <option value="">Select Order</option>
+            <option value="@SortStrategies.Recent">
+                @SortStrategies.Recent
+            </option>
             <option value="@SortStrategies.Favorites">
                 @SortStrategies.Favorites
             </option>

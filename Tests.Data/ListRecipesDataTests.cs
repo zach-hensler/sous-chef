@@ -147,4 +147,43 @@ public class ListRecipesDataTests: Sequential {
             }
         }
     }
+
+    [Theory]
+    [InlineData(1, 0)]
+    [InlineData(6, 0)]
+    [InlineData(6, 100)]
+    [InlineData(20, 50)]
+    public async Task ShouldSortByRecentlyMade(int recipeCount, int newVersionPercentage) {
+        await using var conn = await Setup.ResetAndGetDatabase();
+
+        for (var i = 0; i < recipeCount; i++) {
+            var created =
+                await RecipeService.CreateRecipe(Rand.Domain.Requests.CreateRecipeRequest());
+            Assert.NotNull(created);
+            await AddComments(created.VersionId);
+            if (Rand.Primitive.Bool(newVersionPercentage)) {
+                var newVersion = await RecipeService.CreateRecipeVersion(
+                    Rand.Domain.Requests.CreateRecipeVersionRequest(created.VersionId));
+                Assert.NotNull(newVersion);
+                await AddComments(newVersion);
+            }
+        }
+
+        var list = await ListRecipesData.Get(new ListRecipesRequest(SortStrategies.Recent), conn);
+        for (var idx = 0; idx < list.Count - 1; idx++) {
+            if (list[idx + 1].LastCreated == null) {
+                continue;
+            }
+            Assert.True(list[idx].LastCreated >= list[idx + 1].LastCreated);
+        }
+
+        return;
+
+        async Task AddComments(VersionId version) {
+            for (var c = 0; c < Rand.Primitive.Int(0, 5); c++) {
+                await VersionService.AddComment(
+                    Rand.Domain.Db.RecipeCommentDb(version).ToCreateCommentDb());
+            }
+        }
+    }
 }
