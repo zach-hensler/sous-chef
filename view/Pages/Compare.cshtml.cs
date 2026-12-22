@@ -67,58 +67,52 @@ public static class CompareHelpers {
         Func<T?, T?, bool> equals,
         Func<T?, string?> lineOneFormatter,
         Func<T?, string?> lineTwoFormatter) where T : class {
+        // scores[i, j] is the best way to pair up oldList[i..] with newList[j..] without changing their order
+        // Identical items score higher than modified ones, so they are preferred when pairing
+        var scores = new int[oldList.Count + 1, newList.Count + 1];
+        for (var i = oldList.Count - 1; i >= 0; i--) {
+            for (var j = newList.Count - 1; j >= 0; j--) {
+                scores[i, j] = Math.Max(scores[i + 1, j], scores[i, j + 1]);
+                var pairScore = PairScore(oldList[i], newList[j]);
+                if (pairScore > 0) {
+                    scores[i, j] = Math.Max(scores[i, j], pairScore + scores[i + 1, j + 1]);
+                }
+            }
+        }
+
         var comparisons = new List<Comparison>();
         var oldCounter = 0;
         var newCounter = 0;
 
-        for (var i = 0; i < Math.Max(oldList.Count, newList.Count); i++) {
-            var oldStep = oldList.ElementAtOrDefault(oldCounter);
-            var newStep = newList.ElementAtOrDefault(newCounter);
+        while (oldCounter < oldList.Count || newCounter < newList.Count) {
+            var oldItem = oldList.ElementAtOrDefault(oldCounter);
+            var newItem = newList.ElementAtOrDefault(newCounter);
+            var score = scores[oldCounter, newCounter];
 
-            // At end of list
-            if (oldStep == null) {
-                comparisons.Add(Format(null, newStep, ComparisonType.Added));
+            if (oldItem != null && newItem != null) {
+                var pairScore = PairScore(oldItem, newItem);
+                if (pairScore > 0 && score == pairScore + scores[oldCounter + 1, newCounter + 1]) {
+                    var type = equals(oldItem, newItem) ? ComparisonType.Same : ComparisonType.Updated;
+                    comparisons.Add(Format(oldItem, newItem, type));
+                    oldCounter++;
+                    newCounter++;
+                    continue;
+                }
+            }
+
+            if (newItem != null && score == scores[oldCounter, newCounter + 1]) {
+                comparisons.Add(Format(null, newItem, ComparisonType.Added));
                 newCounter++;
                 continue;
             }
 
-            // At end of list
-            if (newStep == null) {
-                comparisons.Add(Format(oldStep, null, ComparisonType.Deleted));
-                oldCounter++;
-                continue;
-            }
-
-            if (equals(oldStep, newStep)) {
-                // TODO handle "updated" when things are modified
-                comparisons.Add(Format(oldStep, newStep, ComparisonType.Same));
-                oldCounter++;
-                newCounter++;
-                continue;
-            }
-
-            var oldNext = oldList.ElementAtOrDefault(oldCounter + 1);
-            var newNext = newList.ElementAtOrDefault(newCounter + 1);
-            if (equals(oldStep, newNext)) {
-                comparisons.Add(Format(null, newStep, ComparisonType.Added));
-                newCounter++;
-                continue;
-            }
-
-            if (equals(newStep, oldNext)) {
-                comparisons.Add(Format(oldStep, null, ComparisonType.Deleted));
-                oldCounter++;
-                continue;
-            }
-
-
-            comparisons.Add(Format(null, newStep, ComparisonType.Added));
-            comparisons.Add(Format(oldStep, null, ComparisonType.Deleted));
+            comparisons.Add(Format(oldItem, null, ComparisonType.Deleted));
             oldCounter++;
-            newCounter++;
         }
 
         return comparisons;
+
+        int PairScore(T oldItem, T newItem) => equals(oldItem, newItem) ? 3 : matches(oldItem, newItem) ? 2 : 0;
 
         Comparison Format(T? item1, T? item2, ComparisonType type) => new() {
             Type = type,
@@ -169,15 +163,21 @@ public class CompareModel : PageModel {
             v1Res.Ingredients.OrderBy(i => i.Name).ToList(),
             v2Res.Ingredients.OrderBy(i => i.Name).ToList(),
             (i1, i2) => i1?.Name == i2?.Name,
-            (i1, i2) => i1?.Quantity - i2?.Quantity <= 0.01,
+            (i1, i2) => i1 != null && i2 != null
+                && Math.Abs(i1.Quantity - i2.Quantity) <= 0.01
+                && (i1.Unit ?? "") == (i2.Unit ?? ""),
             FormatIngredient,
             _ => null);
 
+        // step numbers are stored as text, so "10" would sort before "2"
+        int StepNumber(StepDb s) => int.TryParse(s.StepNumber, out var number) ? number : int.MaxValue;
         StepComparisons = CompareHelpers.CompareOrdered(
-            v1Res.Steps.OrderBy(s => s.StepNumber).ToList(),
-            v2Res.Steps.OrderBy(s => s.StepNumber).ToList(),
-            (s1, s2) => s1?.Name == s2?.Name,
-            (s1, s2) => s1?.Instruction == s2?.Instruction,
+            v1Res.Steps.OrderBy(StepNumber).ToList(),
+            v2Res.Steps.OrderBy(StepNumber).ToList(),
+            // a renamed step is still the same step if its instructions didn't change
+            (s1, s2) => s1?.Name == s2?.Name
+                || (!string.IsNullOrWhiteSpace(s1?.Instruction) && s1.Instruction == s2?.Instruction),
+            (s1, s2) => s1?.Name == s2?.Name && s1?.Instruction == s2?.Instruction,
             s => s == null ? null : $"{s.StepNumber}. {s.Name}",
             s => s?.Instruction);
 

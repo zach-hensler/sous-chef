@@ -127,24 +127,21 @@ public class CreateModelTests: Sequential {
     [InlineData(1)]
     [InlineData(2)]
     [InlineData(3)]
-    // TODO this test fails sometimes...
     public void ShouldRemoveSteps(int removedIndex) {
+        // names are fixed because random step names can repeat
+        string[] names = ["name0", "name1", "name2", "name3"];
         var model = new CreateModel {
             PageContext = Setup.GetPageContext(),
             MetadataProvider = Setup.MetadataProvider(),
-            Steps = [
-                Rand.Domain.Db.RecipeStepDb(1).ToCreateStepDb(),
-                Rand.Domain.Db.RecipeStepDb(2).ToCreateStepDb(),
-                Rand.Domain.Db.RecipeStepDb(3).ToCreateStepDb(),
-                Rand.Domain.Db.RecipeStepDb(4).ToCreateStepDb()
-            ]
+            Steps = names.Select(n => new CreateStepDb {
+                    Name = n,
+                    Instruction = $"instruction for {n}"
+                })
+                .ToList()
         };
 
-        var initialCount = model.Steps.Count;
-        var removed = model.Steps[removedIndex];
         model.OnPostRemoveStep(model.Steps, removedIndex);
-        Assert.Equal(initialCount - 1, model.Steps.Count);
-        Assert.DoesNotContain(model.Steps, s => s.Name == removed.Name);
+        Assert.Equal(names.Where((_, i) => i != removedIndex), model.Steps.Select(s => s.Name));
     }
     
     #endregion
