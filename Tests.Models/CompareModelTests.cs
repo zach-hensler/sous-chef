@@ -56,7 +56,6 @@ public class CompareModelTests {
         }
     }
 
-    // TODO test for changed units and quantities
     [Theory]
     // no change
     [InlineData(new string[] {}, new string[] {})]
@@ -129,9 +128,6 @@ public class CompareModelTests {
         string Format(string name) => $"{name} 1 cup";
     }
 
-    // TODO test for ordering
-    // TODO test for re-ordered
-    // TODO test for modified steps
     [Theory]
     // no change
     [InlineData(new string[] {}, new string[] {})]
@@ -159,7 +155,7 @@ public class CompareModelTests {
         createRecipe.Steps =
             oldSteps.Select(s => new CreateStepDb {
                     Name = s,
-                    Instruction = ""
+                    Instruction = $"{s} instructions"
                 })
                 .ToList();
         var originalRecipe = await RecipeService.CreateRecipe(createRecipe);
@@ -169,7 +165,7 @@ public class CompareModelTests {
         createNewVersion.Steps =
             newSteps.Select(s => new CreateStepDb { 
                     Name = s,
-                    Instruction = ""
+                    Instruction = $"{s} instructions"
                 })
                 .ToList();
         var newVersion = await RecipeService.CreateRecipeVersion(createNewVersion);
@@ -200,5 +196,111 @@ public class CompareModelTests {
             }
             Assert.Equal(expectedType, item.Type);
         }
+    }
+
+    [Theory]
+    // unchanged
+    [InlineData(1f, "cup", 1f, "cup", CompareHelpers.ComparisonType.Same)]
+    [InlineData(1f, null, 1f, "", CompareHelpers.ComparisonType.Same)]
+    // quantity
+    [InlineData(1f, "cup", 2f, "cup", CompareHelpers.ComparisonType.Updated)]
+    [InlineData(2f, "cup", 1f, "cup", CompareHelpers.ComparisonType.Updated)]
+    [InlineData(0.25f, "cup", 0.5f, "cup", CompareHelpers.ComparisonType.Updated)]
+    // unit
+    [InlineData(1f, "cup", 1f, "tbsp", CompareHelpers.ComparisonType.Updated)]
+    [InlineData(1f, null, 1f, "cup", CompareHelpers.ComparisonType.Updated)]
+    // both
+    [InlineData(1f, "cup", 8f, "ounces", CompareHelpers.ComparisonType.Updated)]
+    public async Task ShouldCompareIngredientAmounts(
+        float oldQuantity, string? oldUnit, float newQuantity, string? newUnit, CompareHelpers.ComparisonType expected) {
+        await using var conn = await Setup.ResetAndGetDatabase();
+
+        var createRecipe = Rand.Domain.Requests.CreateRecipeRequest();
+        createRecipe.Ingredients = [new CreateIngredientDb { Name = "onion", Quantity = oldQuantity, Unit = oldUnit }];
+        var originalRecipe = await RecipeService.CreateRecipe(createRecipe);
+        Assert.NotNull(originalRecipe);
+
+        var createNewVersion = Rand.Domain.Requests.CreateRecipeVersionRequest(originalRecipe.VersionId);
+        createNewVersion.Ingredients = [new CreateIngredientDb { Name = "onion", Quantity = newQuantity, Unit = newUnit }];
+        var newVersion = await RecipeService.CreateRecipeVersion(createNewVersion);
+        Assert.NotNull(newVersion);
+
+        var model = GetModel();
+        await model.OnGet(originalRecipe.VersionId.Value, newVersion.Value);
+
+        var comparison = Assert.Single(model.IngredientComparisons);
+        Assert.Equal(expected, comparison.Type);
+        Assert.Equal($"onion {oldQuantity} {oldUnit}", comparison.Item1Line1);
+        Assert.Equal($"onion {newQuantity} {newUnit}", comparison.Item2Line1);
+    }
+
+    // Steps are written as "name:instruction", expected rows as "type old name>new name"
+    [Theory]
+    // modified
+    [InlineData("Prep:chop|Cook:boil", "Prep:dice|Cook:boil", "Updated Prep>Prep|Same Cook>Cook")]
+    [InlineData("Prep:chop|Cook:boil", "Prep:chop|Simmer:boil", "Same Prep>Prep|Updated Cook>Simmer")]
+    [InlineData("Prep:chop|Cook:boil", "Prep:dice|Cook:fry", "Updated Prep>Prep|Updated Cook>Cook")]
+    [InlineData("Prep:|Cook:", "Prep:|Plate:", "Same Prep>Prep|Added >Plate|Deleted Cook>")]
+    // modified while other steps are added or removed
+    [InlineData("Prep:chop|Cook:boil", "Wash:rinse|Prep:dice|Cook:boil", "Added >Wash|Updated Prep>Prep|Same Cook>Cook")]
+    [InlineData("Wash:rinse|Prep:chop|Cook:boil", "Prep:dice|Cook:boil", "Deleted Wash>|Updated Prep>Prep|Same Cook>Cook")]
+    // an unchanged step stays matched when several are added or removed before it
+    [InlineData("Cook:boil", "Wash:rinse|Prep:chop|Cook:boil", "Added >Wash|Added >Prep|Same Cook>Cook")]
+    [InlineData("Wash:rinse|Prep:chop|Cook:boil", "Cook:boil", "Deleted Wash>|Deleted Prep>|Same Cook>Cook")]
+    // nothing is dropped from the end of the list
+    [InlineData("Prep:chop|Cook:boil", "Cook:boil|Plate:serve", "Deleted Prep>|Same Cook>Cook|Added >Plate")]
+    // re-ordered steps are removed from the old position and added in the new one
+    [InlineData("Prep:chop|Cook:boil", "Cook:boil|Prep:chop", "Added >Cook|Same Prep>Prep|Deleted Cook>")]
+    [InlineData("Wash:rinse|Prep:chop|Cook:boil", "Prep:chop|Cook:boil|Wash:rinse", "Deleted Wash>|Same Prep>Prep|Same Cook>Cook|Added >Wash")]
+    public async Task ShouldCompareChangedSteps(string oldSteps, string newSteps, string expected) {
+        var comparisons = await CompareSteps(ParseSteps(oldSteps), ParseSteps(newSteps));
+
+        Assert.Equal(
+            expected.Split('|'),
+            comparisons.Select(c => $"{c.Type} {StepName(c.Item1Line1)}>{StepName(c.Item2Line1)}"));
+
+        return;
+
+        List<CreateStepDb> ParseSteps(string steps) => steps.Split('|')
+            .Select(s => s.Split(':'))
+            .Select(s => new CreateStepDb { Name = s[0], Instruction = s[1] })
+            .ToList();
+
+        // drops the step number, "1. Prep" => "Prep"
+        string? StepName(string? line) => line?.Split(". ")[1];
+    }
+
+    [Fact]
+    public async Task ShouldKeepStepsInOrder() {
+        // at least 10 steps, so sorting step numbers as text would put 10 before 2
+        var steps = Enumerable.Range(1, 12)
+            .Select(i => new CreateStepDb { Name = $"step{i}", Instruction = $"instruction{i}" })
+            .ToList();
+
+        var comparisons = await CompareSteps(steps, steps);
+
+        var expected = Enumerable.Range(1, 12).Select(i => $"{i}. step{i}").ToList();
+        Assert.Equal(expected, comparisons.Select(c => c.Item1Line1));
+        Assert.Equal(expected, comparisons.Select(c => c.Item2Line1));
+        Assert.All(comparisons, c => Assert.Equal(CompareHelpers.ComparisonType.Same, c.Type));
+    }
+
+    private async Task<List<CompareHelpers.Comparison>> CompareSteps(
+        List<CreateStepDb> oldSteps, List<CreateStepDb> newSteps) {
+        await using var conn = await Setup.ResetAndGetDatabase();
+
+        var createRecipe = Rand.Domain.Requests.CreateRecipeRequest();
+        createRecipe.Steps = oldSteps;
+        var originalRecipe = await RecipeService.CreateRecipe(createRecipe);
+        Assert.NotNull(originalRecipe);
+
+        var createNewVersion = Rand.Domain.Requests.CreateRecipeVersionRequest(originalRecipe.VersionId);
+        createNewVersion.Steps = newSteps;
+        var newVersion = await RecipeService.CreateRecipeVersion(createNewVersion);
+        Assert.NotNull(newVersion);
+
+        var model = GetModel();
+        await model.OnGet(originalRecipe.VersionId.Value, newVersion.Value);
+        return model.StepComparisons;
     }
 }
