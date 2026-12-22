@@ -20,10 +20,6 @@ DONE
   - separate "optional" ingredients on details page
   - separate "optional" ingredients on compare page?
 
-- navbar updates
-    - media query, on mobile collapse to hamburger button + "Sous Chef"
-        - hamburger button reveals the rest of the options
-
 - Export Recipe to PDF
 
 - Stats Updates

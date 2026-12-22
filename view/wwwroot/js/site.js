@@ -21,3 +21,7 @@ function CloseDialogById(id) {
     }
     dialog.close();
 }
+
+function ToggleNavMenu(button) {
+    button.ariaExpanded = button.ariaExpanded !== 'true';
+}
