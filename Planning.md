@@ -27,9 +27,6 @@ DONE
 - Export Recipe to PDF
 
 - Stats Updates
-    - Add to graph
-        - recipe versions added per month
-        - new recipes added per month
     - Add a "The Classics" section
         - top 3(?) recipes that have the most comments, but haven't been made in the last 2-3(?) months
 

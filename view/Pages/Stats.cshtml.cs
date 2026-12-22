@@ -12,6 +12,7 @@ public record LineChartData {
 
     public List<string> Labels { get; init; } = [];
     public List<Point>? RecipeMadeDataset { get; init; }
+    public List<Point>? VersionAddedDataset { get; init; }
     public List<Point>? RecipeAddedDataset { get; init; }
 
     public LineChartData(DateOnly start, DateOnly end, List<TotalMonthlyCount>? datapoints) {
@@ -19,44 +20,24 @@ public record LineChartData {
             return;
         }
 
-        RecipeMadeDataset = datapoints
-            .Select(p => new Point {
-                x = p.MonthStart.ToString(),
-                y = p.RecipesMadeCount.ToString()
-            })
-            .ToList();
-
-        RecipeAddedDataset = datapoints
-            .Select(p => new Point {
-                x = p.MonthStart.ToString(),
-                y = p.RecipesAddedCount.ToString()
-            })
-            .ToList();
-
-        // pad returned dates w/ zeroes
-        for (var day = start; day <= end; day = day.AddMonths(1)) {
-            Labels.Add(day.ToString());
-            if (!RecipeMadeDataset.Exists(d => d.x == day.ToString())) {
-                RecipeMadeDataset.Add(new Point {
-                    x = day.ToString(),
-                    y = "0"
-                });
-            }
+        // months without any activity aren't returned, so they show as zero
+        // months outside of the range are skipped, otherwise the chart adds them after the last label
+        var countsByMonth = datapoints.ToDictionary(d => d.MonthStart);
+        RecipeMadeDataset = [];
+        VersionAddedDataset = [];
+        RecipeAddedDataset = [];
+        for (var month = start; month <= end; month = month.AddMonths(1)) {
+            var counts = countsByMonth.GetValueOrDefault(month);
+            var label = month.ToString();
+            Labels.Add(label);
+            RecipeMadeDataset.Add(ToPoint(label, counts?.RecipesMadeCount));
+            VersionAddedDataset.Add(ToPoint(label, counts?.VersionsAddedCount));
+            RecipeAddedDataset.Add(ToPoint(label, counts?.RecipesAddedCount));
         }
-        
-        // pad returned dates w/ zeroes
-        for (var day = start; day <= end; day = day.AddMonths(1)) {
-            if (!RecipeAddedDataset.Exists(d => d.x == day.ToString())) {
-                RecipeAddedDataset.Add(new Point {
-                    x = day.ToString(),
-                    y = "0"
-                });
-            }
-        }
+    }
 
-        // re-sort because of newly added zeroes
-        RecipeMadeDataset.Sort((a,b) => DateTime.Parse(a.x).CompareTo(DateTime.Parse(b.x)));
-        RecipeAddedDataset.Sort((a,b) => DateTime.Parse(a.x).CompareTo(DateTime.Parse(b.x)));
+    private static Point ToPoint(string label, int? count) {
+        return new Point { x = label, y = (count ?? 0).ToString() };
     }
 }
 
