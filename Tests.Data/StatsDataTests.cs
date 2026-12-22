@@ -57,12 +57,12 @@ public class StatsDataTests : Sequential {
         await AddVersion(await AddRecipe(conn), Feb, conn);
 
         Assert.Equal(
-            [Counts(Jan, 0, 0, 2), Counts(Feb, 0, 0, 1)],
+            [Counts(Jan, 0, 2, 2), Counts(Feb, 0, 1, 1)],
             await GetStats.GetTotalCountsByMonth(conn));
     }
 
     [Fact]
-    public async Task ShouldCountLaterVersionsSeparatelyFromNewRecipes() {
+    public async Task ShouldCountEveryVersionButOnlyAddRecipeOnce() {
         await using var conn = await Setup.ResetAndGetDatabase();
         var recipeId = await AddRecipe(conn);
         await AddVersion(recipeId, Jan, conn);
@@ -71,7 +71,7 @@ public class StatsDataTests : Sequential {
         await AddVersion(recipeId, Mar, conn);
 
         Assert.Equal(
-            [Counts(Jan, 0, 1, 1), Counts(Mar, 0, 2, 0)],
+            [Counts(Jan, 0, 2, 1), Counts(Mar, 0, 2, 0)],
             await GetStats.GetTotalCountsByMonth(conn));
     }
 
@@ -83,7 +83,7 @@ public class StatsDataTests : Sequential {
         await AddComment(versionId, Feb, conn);
 
         Assert.Equal(
-            [Counts(Jan, 0, 0, 1), Counts(Feb, 2, 0, 0)],
+            [Counts(Jan, 0, 1, 1), Counts(Feb, 2, 0, 0)],
             await GetStats.GetTotalCountsByMonth(conn));
     }
 
@@ -96,9 +96,9 @@ public class StatsDataTests : Sequential {
 
         Assert.Equal(
             [
-                Counts(Jan.AddYears(-1), 0, 0, 1),
-                Counts(new DateTime(2025, 12, 1), 0, 0, 1),
-                Counts(Jan, 0, 0, 1)
+                Counts(Jan.AddYears(-1), 0, 1, 1),
+                Counts(new DateTime(2025, 12, 1), 0, 1, 1),
+                Counts(Jan, 0, 1, 1)
             ],
             await GetStats.GetTotalCountsByMonth(conn));
     }

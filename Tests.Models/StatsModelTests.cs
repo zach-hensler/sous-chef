@@ -65,7 +65,7 @@ public class StatsModelTests {
         Assert.NotNull(model.LineChart);
         Assert.Equal(7, model.LineChart.Labels.Count);
         Assert.Equal("0", model.LineChart.RecipeMadeDataset?.Last().y);
-        Assert.Equal("1", model.LineChart.VersionAddedDataset?.Last().y);
+        Assert.Equal("3", model.LineChart.VersionAddedDataset?.Last().y);
         Assert.Equal("2", model.LineChart.RecipeAddedDataset?.Last().y);
     }
 }

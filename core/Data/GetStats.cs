@@ -22,17 +22,13 @@ public static class GetStats {
     public static async Task<List<TotalMonthlyCount>> GetTotalCountsByMonth(DbConnection conn) {
         return (await conn.QueryAsync<TotalMonthlyCount>(
                 """
-                WITH versions AS (
-                    SELECT
-                        created_at,
-                        row_number() OVER (PARTITION BY recipe_id ORDER BY created_at, version_id) = 1 as is_first
-                    FROM recipe_versions
-                ),
-                events AS (
+                WITH events AS (
                     SELECT created_at, 'made' as kind FROM recipe_comments
                     UNION ALL
-                    -- a recipe's first version is the recipe being added, later ones are new versions of it
-                    SELECT created_at, CASE WHEN is_first THEN 'recipe' ELSE 'version' END as kind FROM versions
+                    SELECT created_at, 'version' as kind FROM recipe_versions
+                    UNION ALL
+                    -- a recipe is added when its first version is created
+                    SELECT min(created_at) as created_at, 'recipe' as kind FROM recipe_versions GROUP BY recipe_id
                 )
                 SELECT
                     date_trunc('month', created_at) as MonthStart,
