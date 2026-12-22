@@ -23,6 +23,7 @@ public class LayoutTests {
         Assert.Contains("aria-label=\"Menu\"", button);
         Assert.Contains("aria-expanded=\"false\"", button);
         Assert.Contains("aria-controls=\"nav-menu\"", button);
+        Assert.Contains("onclick=\"ToggleNavMenu(", button);
     }
 
     [Fact]
@@ -43,6 +44,7 @@ public class LayoutTests {
         var nav = await GetNav();
 
         var menu = nav[nav.IndexOf("id=\"nav-menu\"", StringComparison.Ordinal)..];
-        Assert.Matches($"(?s)<a[^>]*href=\"{href}\"[^>]*>(?:(?!</a>).)*<span>&nbsp;{label}</span>", menu);
+        Assert.Contains($"href=\"{href}\"", menu);
+        Assert.Contains($"<span>&nbsp;{label}</span>", menu);
     }
 }

@@ -13,6 +13,7 @@
   --accent-font-color: #000;
   --accent-color: hsl(250, 70%, 76%);
   --accent-color-darker: hsl(from var(--accent-color) h s calc(l - 3));
+  --accent-color-darkest: hsl(from var(--accent-color) h s calc(l - 6));
 
   --warning-color: hsl(355, 61%, 76%);
   --warning-darker: hsl(from var(--warning-color) h s calc(l - 3));
@@ -110,13 +111,17 @@ header {
 
   .nav-item {
     display: none;
-    flex-basis: calc(100% + 2 * var(--medium));
+    flex: 1 0 100%;
     flex-direction: column;
     align-items: stretch;
   }
 
-  .nav-item.open {
+  .nav-toggle[aria-expanded="true"] ~ .nav-item {
     display: flex;
+  }
+
+  .nav-icon {
+    border-top: 1px solid var(--accent-color-darkest);
   }
 }
 
