@@ -21,3 +21,8 @@ function CloseDialogById(id) {
     }
     dialog.close();
 }
+
+function ToggleNavMenu() {
+    const isOpen = document.getElementById('nav-menu').classList.toggle('open');
+    document.getElementById('nav-toggle').setAttribute('aria-expanded', String(isOpen));
+}

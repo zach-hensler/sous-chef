@@ -79,14 +79,43 @@ header {
   background-color: var(--accent-color-darker );
 }
 
-@media screen and (width <= 650px) {
-  .desktop-nav {
-    display: none;
-  }
+.nav-toggle {
+  display: none;
+  padding: var(--medium) var(--small);
+  margin-left: calc(-1 * var(--medium));
+  background-color: transparent;
+  border: none;
+  border-radius: 0;
 }
 
-@media screen and (width > 650px) {
-  .desktop-nav {
+.nav-toggle:hover {
+  background-color: var(--accent-color-darker);
+  box-shadow: none;
+}
+
+/* On mobile, the links are collapsed behind the hamburger button */
+@media screen and (width <= 650px) {
+  .nav-container {
+    flex-wrap: wrap;
+    justify-content: flex-start;
+  }
+
+  .nav-toggle {
+    display: flex;
+  }
+
+  .nav-hero {
+    margin: 0;
+  }
+
+  .nav-item {
+    display: none;
+    flex-basis: calc(100% + 2 * var(--medium));
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .nav-item.open {
     display: flex;
   }
 }
