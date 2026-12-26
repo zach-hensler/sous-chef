@@ -14,6 +14,7 @@ public record RecipeMonthlyCount {
 public record TotalMonthlyCount {
     public required DateOnly MonthStart { get; init; }
     public required int RecipesMadeCount { get; init; }
+    public required int VersionsAddedCount { get; init; }
     public required int RecipesAddedCount { get; init; }
 }
 
@@ -21,12 +22,20 @@ public static class GetStats {
     public static async Task<List<TotalMonthlyCount>> GetTotalCountsByMonth(DbConnection conn) {
         return (await conn.QueryAsync<TotalMonthlyCount>(
                 """
+                WITH events AS (
+                    SELECT created_at, 'made' as kind FROM recipe_comments
+                    UNION ALL
+                    SELECT created_at, 'version' as kind FROM recipe_versions
+                    UNION ALL
+                    -- a recipe is added when its first version is created
+                    SELECT min(created_at) as created_at, 'recipe' as kind FROM recipe_versions GROUP BY recipe_id
+                )
                 SELECT
-                    to_char(recipe_comments.created_at, 'MM-01-YYYY') as MonthStart,
-                    count(*) as RecipesMadeCount,
-                    count(DISTINCT recipe_versions.recipe_id) as RecipesAddedCount
-                FROM recipe_comments
-                INNER JOIN recipe_versions ON recipe_comments.version_id = recipe_versions.version_id
+                    date_trunc('month', created_at) as MonthStart,
+                    count(*) FILTER (WHERE kind = 'made') as RecipesMadeCount,
+                    count(*) FILTER (WHERE kind = 'version') as VersionsAddedCount,
+                    count(*) FILTER (WHERE kind = 'recipe') as RecipesAddedCount
+                FROM events
                 GROUP BY MonthStart
                 ORDER BY MonthStart;
                 """))
