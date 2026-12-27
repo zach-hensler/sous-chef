@@ -165,8 +165,8 @@ hr {
   min-height: 0; /* lets the chart shrink again after rotating */
 }
 
-/* taller on mobile, so the lines don't overlap */
-@media screen and (width <= 650px) {
+/* taller on upright phones, so the lines don't overlap */
+@media screen and (width <= 650px) and (orientation: portrait) {
   .chart-container {
     aspect-ratio: 1;
   }
