@@ -149,41 +149,18 @@ public class CompareModelTests {
     [InlineData(new[] {"Make Sauce", "Cook Pasta"}, new [] {"Prep Veggies", "Make Sauce"})]
     [InlineData(new[] {"Prep Veggies", "Cook Pasta"}, new [] {"Prep Veggies", "Make Sauce"})]
     public async Task ShouldCompareSteps(string[] oldSteps, string[] newSteps) {
-        await using var conn = await Setup.ResetAndGetDatabase();
+        var comparisons = await CompareSteps(ToSteps(oldSteps), ToSteps(newSteps));
 
-        var createRecipe = Rand.Domain.Requests.CreateRecipeRequest();
-        createRecipe.Steps =
-            oldSteps.Select(s => new CreateStepDb {
-                    Name = s,
-                    Instruction = $"{s} instructions"
-                })
-                .ToList();
-        var originalRecipe = await RecipeService.CreateRecipe(createRecipe);
-        Assert.NotNull(originalRecipe);
-
-        var createNewVersion = Rand.Domain.Requests.CreateRecipeVersionRequest(originalRecipe.VersionId);
-        createNewVersion.Steps =
-            newSteps.Select(s => new CreateStepDb { 
-                    Name = s,
-                    Instruction = $"{s} instructions"
-                })
-                .ToList();
-        var newVersion = await RecipeService.CreateRecipeVersion(createNewVersion);
-        Assert.NotNull(newVersion);
-        
-        var model = GetModel();
-        await model.OnGet(originalRecipe.VersionId.Value, newVersion.Value);
-        
         // confirms that everything is in the comparison list
         foreach (var step in oldSteps) {
-            Assert.Contains(model.StepComparisons, s => s.Item1Line1?.Contains(step) ?? false);
+            Assert.Contains(comparisons, s => s.Item1Line1?.Contains(step) ?? false);
         }
         foreach (var step in newSteps) {
-            Assert.Contains(model.StepComparisons, s => s.Item2Line1?.Contains(step) ?? false);
+            Assert.Contains(comparisons, s => s.Item2Line1?.Contains(step) ?? false);
         }
 
         // confirms that the comparison list types are correct
-        foreach (var item in model.StepComparisons) {
+        foreach (var item in comparisons) {
             CompareHelpers.ComparisonType expectedType;
             if (item.Item1Line1 == null) {
                 expectedType = CompareHelpers.ComparisonType.Added;
@@ -196,6 +173,12 @@ public class CompareModelTests {
             }
             Assert.Equal(expectedType, item.Type);
         }
+
+        return;
+
+        List<CreateStepDb> ToSteps(string[] names) => names
+            .Select(n => new CreateStepDb { Name = n, Instruction = $"{n} instructions" })
+            .ToList();
     }
 
     [Theory]
@@ -206,6 +189,7 @@ public class CompareModelTests {
     [InlineData(1f, "cup", 2f, "cup", CompareHelpers.ComparisonType.Updated)]
     [InlineData(2f, "cup", 1f, "cup", CompareHelpers.ComparisonType.Updated)]
     [InlineData(0.25f, "cup", 0.5f, "cup", CompareHelpers.ComparisonType.Updated)]
+    [InlineData(0.01f, "ounces", 0.02f, "ounces", CompareHelpers.ComparisonType.Updated)]
     // unit
     [InlineData(1f, "cup", 1f, "tbsp", CompareHelpers.ComparisonType.Updated)]
     [InlineData(1f, null, 1f, "cup", CompareHelpers.ComparisonType.Updated)]
@@ -247,6 +231,8 @@ public class CompareModelTests {
     // an unchanged step stays matched when several are added or removed before it
     [InlineData("Cook:boil", "Wash:rinse|Prep:chop|Cook:boil", "Added >Wash|Added >Prep|Same Cook>Cook")]
     [InlineData("Wash:rinse|Prep:chop|Cook:boil", "Cook:boil", "Deleted Wash>|Deleted Prep>|Same Cook>Cook")]
+    // an unchanged step is found even when step names repeat
+    [InlineData("Mix:dry|Mix:eggs", "Mix:eggs|Mix:butter", "Deleted Mix>|Same Mix>Mix|Added >Mix")]
     // nothing is dropped from the end of the list
     [InlineData("Prep:chop|Cook:boil", "Cook:boil|Plate:serve", "Deleted Prep>|Same Cook>Cook|Added >Plate")]
     // re-ordered steps are removed from the old position and added in the new one
