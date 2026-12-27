@@ -15,15 +15,39 @@
                     datasets: [
                         {
                             label: 'Recipes Made',
-                            data: @Json.Serialize(Model?.LineChart?.RecipeMadeDataset)
+                            data: @Json.Serialize(Model?.LineChart?.RecipeMadeDataset),
+                            borderColor: '#2a78d6',
+                            backgroundColor: '#2a78d6',
+                            pointStyle: 'circle'
+                        },
+                        {
+                            label: 'Versions Added',
+                            data: @Json.Serialize(Model?.LineChart?.VersionAddedDataset),
+                            borderColor: '#c2410c',
+                            backgroundColor: '#c2410c',
+                            pointStyle: 'rect'
                         },
                         {
                             label: 'Recipes Added',
-                            data: @Json.Serialize(Model?.LineChart?.RecipeAddedDataset)
+                            data: @Json.Serialize(Model?.LineChart?.RecipeAddedDataset),
+                            borderColor: '#0f8a5f',
+                            backgroundColor: '#0f8a5f',
+                            pointStyle: 'triangle'
                         }
                     ]
                 },
                 options: {
+                    // taller on mobile, so the lines don't overlap
+                    aspectRatio: window.innerWidth <= 650 ? 1 : 2,
+                    pointRadius: 5,
+                    pointHoverRadius: 7,
+                    borderWidth: 2,
+                    clip: 8, // let points sitting on the zero line draw fully
+                    // hovering a month lists all of its counts
+                    interaction: { mode: 'index', intersect: false },
+                    plugins: {
+                        legend: { labels: { usePointStyle: true, boxHeight: 8 } }
+                    },
                     scales: {
                         y: {
                             min: 0,
