@@ -159,6 +159,19 @@ hr {
   color: var(--bg-color-darker);
 }
 
+.chart-container {
+  position: relative;
+  aspect-ratio: 2;
+  min-height: 0; /* lets the chart shrink again after rotating */
+}
+
+/* taller on mobile, so the lines don't overlap */
+@media screen and (width <= 650px) {
+  .chart-container {
+    aspect-ratio: 1;
+  }
+}
+
 dialog {
   padding: var(--medium) var(--extra-large);
   border-radius: var(--border-radius);

@@ -37,8 +37,7 @@
                     ]
                 },
                 options: {
-                    // taller on mobile, so the lines don't overlap
-                    aspectRatio: window.innerWidth <= 650 ? 1 : 2,
+                    maintainAspectRatio: false, // sized by .chart-container
                     pointRadius: 5,
                     pointHoverRadius: 7,
                     borderWidth: 2,
@@ -64,7 +63,9 @@
 
 <div>
     <h1>Stats</h1>
-    <canvas id="metrics-chart"></canvas>
+    <div class="chart-container">
+        <canvas id="metrics-chart"></canvas>
+    </div>
     <hr />
     <h2>Recent Favorites</h2>
     <p>(@ViewUtils.FormatDate(DateTime.UtcNow.AddMonths(-2)) - @ViewUtils.FormatDate(DateTime.UtcNow))</p>
