@@ -1,4 +1,5 @@
 using core.Data;
+using core.Models.DbModels;
 using Helpers;
 using services;
 using view.Pages;
@@ -67,5 +68,30 @@ public class StatsModelTests {
         Assert.Equal("0", model.LineChart.RecipeMadeDataset?.Last().y);
         Assert.Equal("3", model.LineChart.VersionAddedDataset?.Last().y);
         Assert.Equal("2", model.LineChart.RecipeAddedDataset?.Last().y);
+    }
+
+    [Fact]
+    public async Task ShouldSplitRecipesBetweenRecentAndClassics() {
+        await Setup.ResetAndSetupDatabase();
+        await CreateRecipeMadeAt("Recent", DateTime.UtcNow);
+        await CreateRecipeMadeAt("Classic", DateTime.UtcNow.AddMonths(-StatsModel.RecentMonths).AddDays(-1));
+
+        var model = new StatsModel { PageContext = Setup.GetPageContext() };
+        await model.OnGet();
+
+        Assert.Equal("Recent", Assert.Single(model.RecipeCounts).Name);
+        Assert.Equal("Classic", Assert.Single(model.Classics).Name);
+    }
+
+    private static async Task CreateRecipeMadeAt(string name, DateTime madeAt) {
+        var request = Rand.Domain.Requests.CreateRecipeRequest();
+        request.Recipe.Name = name;
+        var created = await RecipeService.CreateRecipe(request);
+        Assert.NotNull(created);
+        await VersionService.AddComment(new CreateCommentDb {
+            VersionId = created.VersionId,
+            Rating = 5,
+            CreatedAt = madeAt
+        });
     }
 }

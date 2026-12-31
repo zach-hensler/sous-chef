@@ -43,10 +43,14 @@ public record LineChartData {
 
 public class StatsModel : PageModel {
     public LineChartData? LineChart;
-    public List<RecipeMonthlyCount> RecipeCounts { get; set; } = [];
+    // recipes move from Recent Favorites to The Classics after this many months
+    public const int RecentMonths = 2;
+    public List<RecipeMadeCount> RecipeCounts { get; set; } = [];
+    public List<RecipeMadeCount> Classics { get; set; } = [];
 
     public async Task OnGet() {
-        RecipeCounts = await StatService.GetRecentRecipeCounts(2) ?? [];
+        RecipeCounts = await StatService.GetRecentRecipeCounts(RecentMonths) ?? [];
+        Classics = await StatService.GetClassics(RecentMonths) ?? [];
 
         var totals = await StatService.GetTotalCountsByMonth() ?? [];
         var end = DateOnly.FromDateTime(DateTime.UtcNow.Date);

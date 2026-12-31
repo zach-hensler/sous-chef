@@ -4,7 +4,7 @@ using Dapper;
 
 namespace core.Data;
 
-public record RecipeMonthlyCount {
+public record RecipeMadeCount {
     public required RecipeId RecipeId { get; init; }
     public required string Name { get; init; }
     public required int Count { get; init; }
@@ -41,8 +41,8 @@ public static class GetStats {
                 """))
             .ToList();
     }
-    public static async Task<List<RecipeMonthlyCount>> GetRecentRecipeCounts(int months, DbConnection conn) {
-        return (await conn.QueryAsync<RecipeMonthlyCount>(
+    public static async Task<List<RecipeMadeCount>> GetRecentRecipeCounts(int months, DbConnection conn) {
+        return (await conn.QueryAsync<RecipeMadeCount>(
                 $"""
                 SELECT r.name, AVG(c.rating) as avg_score, count(*)
                 FROM recipe_comments c
@@ -51,6 +51,20 @@ public static class GetStats {
                 WHERE c.created_at > (now() - INTERVAL '{months} MONTH')
                 GROUP BY r.name, r.recipe_id
                 ORDER BY count(*) DESC;
+                """))
+            .ToList();
+    }
+    public static async Task<List<RecipeMadeCount>> GetClassics(int monthsSinceMade, DbConnection conn) {
+        return (await conn.QueryAsync<RecipeMadeCount>(
+                $"""
+                SELECT r.name, AVG(c.rating) as avg_score, count(*)
+                FROM recipe_comments c
+                INNER JOIN recipe_versions v on c.version_id = v.version_id
+                INNER JOIN recipes r on r.recipe_id = v.recipe_id
+                GROUP BY r.name, r.recipe_id
+                HAVING MAX(c.created_at) <= (now() - INTERVAL '{monthsSinceMade} MONTH')
+                ORDER BY count(*) DESC, avg_score DESC
+                LIMIT 3;
                 """))
             .ToList();
     }

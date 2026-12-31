@@ -1,5 +1,8 @@
 @page
 @model StatsModel
+@{
+    var recentStart = ViewUtils.FormatDate(DateTime.UtcNow.AddMonths(-StatsModel.RecentMonths));
+}
 
 
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.1/dist/chart.umd.min.js "></script>
@@ -68,13 +71,10 @@
     </div>
     <hr />
     <h2>Recent Favorites</h2>
-    <p>(@ViewUtils.FormatDate(DateTime.UtcNow.AddMonths(-2)) - @ViewUtils.FormatDate(DateTime.UtcNow))</p>
-    <ol>
-        @foreach (var recipe in Model.RecipeCounts) {
-            <li>
-                <h3>@recipe.Name</h3>
-                <p>Made @recipe.Count time(s), average score @Math.Round(recipe.AvgScore, 2)</p>
-            </li>
-        }
-    </ol>
+    <p>(@recentStart - @ViewUtils.FormatDate(DateTime.UtcNow))</p>
+    @await Html.PartialAsync("_StatsRecipeList", Model.RecipeCounts)
+    <hr />
+    <h2>The Classics</h2>
+    <p>(Most made, but not since @recentStart)</p>
+    @await Html.PartialAsync("_StatsRecipeList", Model.Classics)
 </div>

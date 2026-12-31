@@ -11,8 +11,10 @@ public class StatsDataTests : Sequential {
     private static readonly DateTime Feb = new(2026, 2, 15);
     private static readonly DateTime Mar = new(2026, 3, 15);
 
-    private static async Task<RecipeId> AddRecipe(DbConnection conn) {
-        return await Common.Recipe.Create(Rand.Domain.Db.RecipeDb().ToCreateRecipeDb(), conn);
+    private static async Task<RecipeId> AddRecipe(DbConnection conn, string? name = null) {
+        var recipe = Rand.Domain.Db.RecipeDb().ToCreateRecipeDb();
+        recipe.Name = name ?? recipe.Name;
+        return await Common.Recipe.Create(recipe, conn);
     }
 
     private static async Task<VersionId> AddVersion(RecipeId recipeId, DateTime createdAt, DbConnection conn) {
@@ -23,11 +25,11 @@ public class StatsDataTests : Sequential {
         }, conn);
     }
 
-    private static async Task AddComment(VersionId versionId, DateTime createdAt, DbConnection conn) {
+    private static async Task AddComment(VersionId versionId, DateTime createdAt, DbConnection conn, int rating = 5) {
         await Common.RecipeComments.Create(new RecipeCommentDb {
             CommentId = 0,
             VersionId = versionId,
-            Rating = 5,
+            Rating = rating,
             Comment = Rand.Primitive.String(),
             CreatedAt = createdAt
         }.ToCreateCommentDb(), conn);
@@ -101,5 +103,90 @@ public class StatsDataTests : Sequential {
                 Counts(Jan, 0, 1, 1)
             ],
             await GetStats.GetTotalCountsByMonth(conn));
+    }
+
+    // adds a recipe with one comment for each rating
+    private static async Task AddMadeRecipe(string name, DateTime madeAt, DbConnection conn, params int[] ratings) {
+        var versionId = await AddVersion(await AddRecipe(conn, name), madeAt, conn);
+        foreach (var rating in ratings) {
+            await AddComment(versionId, madeAt, conn, rating);
+        }
+    }
+
+    [Fact]
+    public async Task ShouldListThreeMostMadeClassics() {
+        await using var conn = await Setup.ResetAndGetDatabase();
+        var old = DateTime.UtcNow.AddMonths(-6);
+        await AddMadeRecipe("Once", old, conn, 5);
+        await AddMadeRecipe("Four times", old, conn, 1, 1, 1, 1);
+        await AddMadeRecipe("Twice", old, conn, 5, 5);
+        await AddMadeRecipe("Three times", old, conn, 2, 3, 4);
+
+        var classics = await GetStats.GetClassics(2, conn);
+
+        Assert.Equal(["Four times", "Three times", "Twice"], classics.Select(c => c.Name));
+        Assert.Equal([4, 3, 2], classics.Select(c => c.Count));
+        Assert.Equal([1, 3, 5], classics.Select(c => c.AvgScore));
+    }
+
+    [Fact]
+    public async Task ShouldBreakClassicsTiesByAverageScore() {
+        await using var conn = await Setup.ResetAndGetDatabase();
+        var old = DateTime.UtcNow.AddMonths(-6);
+        await AddMadeRecipe("Worst", old, conn, 1, 2);
+        await AddMadeRecipe("Best", old, conn, 5, 5);
+        await AddMadeRecipe("Middle", old, conn, 5, 2);
+
+        var classics = await GetStats.GetClassics(2, conn);
+
+        Assert.Equal(["Best", "Middle", "Worst"], classics.Select(c => c.Name));
+    }
+
+    [Fact]
+    public async Task ShouldMoveRecipesFromRecentToClassicsAfterCutoff() {
+        await using var conn = await Setup.ResetAndGetDatabase();
+        var cutoff = DateTime.UtcNow.AddMonths(-2);
+        await AddMadeRecipe("Before cutoff", cutoff.AddDays(-1), conn, 5);
+        await AddMadeRecipe("After cutoff", cutoff.AddDays(1), conn, 5);
+
+        var classics = await GetStats.GetClassics(2, conn);
+        var recent = await GetStats.GetRecentRecipeCounts(2, conn);
+
+        Assert.Equal(["Before cutoff"], classics.Select(c => c.Name));
+        Assert.Equal(["After cutoff"], recent.Select(c => c.Name));
+    }
+
+    [Fact]
+    public async Task ShouldCombineClassicsCommentsAcrossVersions() {
+        await using var conn = await Setup.ResetAndGetDatabase();
+        var old = DateTime.UtcNow.AddMonths(-6);
+        var recipeId = await AddRecipe(conn, "Two versions");
+        await AddComment(await AddVersion(recipeId, old, conn), old, conn, 2);
+        await AddComment(await AddVersion(recipeId, old, conn), old, conn, 4);
+
+        var classic = Assert.Single(await GetStats.GetClassics(2, conn));
+
+        Assert.Equal("Two versions", classic.Name);
+        Assert.Equal(2, classic.Count);
+        Assert.Equal(3, classic.AvgScore);
+    }
+
+    [Fact]
+    public async Task ShouldNotListClassicWhenAnyVersionWasMadeRecently() {
+        await using var conn = await Setup.ResetAndGetDatabase();
+        var old = DateTime.UtcNow.AddMonths(-6);
+        var recipeId = await AddRecipe(conn);
+        await AddComment(await AddVersion(recipeId, old, conn), old, conn);
+        await AddComment(await AddVersion(recipeId, old, conn), DateTime.UtcNow, conn);
+
+        Assert.Empty(await GetStats.GetClassics(2, conn));
+    }
+
+    [Fact]
+    public async Task ShouldNotListClassicsWithoutComments() {
+        await using var conn = await Setup.ResetAndGetDatabase();
+        await AddVersion(await AddRecipe(conn), DateTime.UtcNow.AddMonths(-6), conn);
+
+        Assert.Empty(await GetStats.GetClassics(2, conn));
     }
 }
