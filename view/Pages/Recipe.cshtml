@@ -140,6 +140,12 @@
     </dialog>
     <dialog id="@manageDialog">
         <form class="dialog-button-wrapper">
+            <button
+                class="primary dialog-button"
+                type="button"
+                onclick="CloseDialogById('@manageDialog'); window.print()">
+                Export (PDF)
+            </button>
             @if (Model.Versions.Count > 1) {
                 <button
                     class="dialog-button"
@@ -150,12 +156,6 @@
                 </button>
             }
             <button class="dialog-button" asp-page="/Create/Index" asp-route-versionId="@Model.Id">Edit</button>
-            <button
-                class="dialog-button"
-                type="button"
-                onclick="CloseDialogById('@manageDialog'); window.print()">
-                Export to PDF
-            </button>
             <button
                 class="warning dialog-button"
                 type="button"

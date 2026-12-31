@@ -158,8 +158,9 @@ public class RecipeModelTests: Sequential {
 
         var dialog = GetManageDialog(await TestServer.GetHtml("/Recipe/1"));
 
-        Assert.Contains("Export to PDF", dialog);
-        Assert.Contains("window.print()", dialog);
+        var firstButton = Regex.Match(dialog, "<button.*?</button>", RegexOptions.Singleline).Value;
+        Assert.Contains("Export (PDF)", firstButton);
+        Assert.Contains("window.print()", firstButton);
     }
 
     [Fact]
