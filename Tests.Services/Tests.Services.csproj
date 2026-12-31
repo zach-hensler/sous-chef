@@ -13,6 +13,10 @@
     </ItemGroup>
 
     <ItemGroup>
+      <None Include="..\scripts\backup.sh" CopyToOutputDirectory="PreserveNewest" />
+    </ItemGroup>
+
+    <ItemGroup>
       <ProjectReference Include="..\Helpers\Helpers.csproj" />
     </ItemGroup>
 
