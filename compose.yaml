@@ -1,6 +1,7 @@
 services:
   sous-chef-tests-db:
     image: 'postgres:latest'
+    container_name: sous-chef-tests-db
     ports:
       - "5433:5432"
     environment:

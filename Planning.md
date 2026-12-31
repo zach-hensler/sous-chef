@@ -4,11 +4,6 @@
 DONE
 
 ## v2 - Bells and Whistles
-- "infra"
-    - automate backups
-        - chron script to regularly backup to a usb drive
-        - if more than x backups found, delete the oldest
-
 - Recipe Details
     - Move Edit/Compare/Delete buttons to a "Manage Button"
     - Manage button would launch a dialog or a collapsible section
