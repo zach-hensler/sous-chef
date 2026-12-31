@@ -191,15 +191,16 @@ public static class Common {
             await conn.ExecuteAsync(
                 """
                 INSERT INTO recipe_ingredients
-                    (version_id, name, quantity, unit)
+                    (version_id, name, quantity, unit, optional)
                 VALUES
-                    (@versionId, @name, @quantity, @unit)
+                    (@versionId, @name, @quantity, @unit, @optional)
                 """,
                 new {
                     versionId,
                     ingredient.Name,
                     ingredient.Quantity,
-                    ingredient.Unit
+                    ingredient.Unit,
+                    ingredient.Optional
                 });
         }
         

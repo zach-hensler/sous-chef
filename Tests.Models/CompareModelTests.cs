@@ -218,6 +218,37 @@ public class CompareModelTests {
         Assert.Equal($"onion {newQuantity} {newUnit}", comparison.Item2Line1);
     }
 
+    [Theory]
+    [InlineData(false, true, CompareHelpers.ComparisonType.Updated, "onion 1 cup", "onion (optional) 1 cup")]
+    [InlineData(true, false, CompareHelpers.ComparisonType.Updated, "onion (optional) 1 cup", "onion 1 cup")]
+    [InlineData(true, true, CompareHelpers.ComparisonType.Same, "onion (optional) 1 cup", "onion (optional) 1 cup")]
+    public async Task ShouldCompareOptionalIngredients(
+        bool oldOptional, bool newOptional, CompareHelpers.ComparisonType expected, string oldLine, string newLine) {
+        await Setup.ResetAndSetupDatabase();
+
+        var createRecipe = Rand.Domain.Requests.CreateRecipeRequest();
+        createRecipe.Ingredients = [
+            new CreateIngredientDb { Name = "onion", Quantity = 1, Unit = "cup", Optional = oldOptional }
+        ];
+        var originalRecipe = await RecipeService.CreateRecipe(createRecipe);
+        Assert.NotNull(originalRecipe);
+
+        var createNewVersion = Rand.Domain.Requests.CreateRecipeVersionRequest(originalRecipe.VersionId);
+        createNewVersion.Ingredients = [
+            new CreateIngredientDb { Name = "onion", Quantity = 1, Unit = "cup", Optional = newOptional }
+        ];
+        var newVersion = await RecipeService.CreateRecipeVersion(createNewVersion);
+        Assert.NotNull(newVersion);
+
+        var model = GetModel();
+        await model.OnGet(originalRecipe.VersionId.Value, newVersion.Value);
+
+        var comparison = Assert.Single(model.IngredientComparisons);
+        Assert.Equal(expected, comparison.Type);
+        Assert.Equal(oldLine, comparison.Item1Line1);
+        Assert.Equal(newLine, comparison.Item2Line1);
+    }
+
     // Steps are written as "name:instruction", expected rows as "type old name>new name"
     [Theory]
     // modified

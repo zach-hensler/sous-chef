@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using core.Models.DbModels;
 using core.Models.ServiceModels;
 using Helpers;
@@ -183,6 +184,22 @@ public class CreateModelTests: Sequential {
 
         model.OnPostRemoveIngredient(model.Ingredients, removedIndex);
         Assert.Equal(names.Where((_, i) => i != removedIndex), model.Ingredients.Select(i => i.Name));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ShouldOnlyCheckOptionalIngredients(bool optional) {
+        await Setup.ResetAndSetupDatabase();
+        var recipe = Rand.Domain.Requests.CreateRecipeRequest();
+        recipe.Ingredients = [new CreateIngredientDb { Name = "cheese", Quantity = 1, Optional = optional }];
+        await RecipeService.CreateRecipe(recipe);
+
+        var html = await TestServer.GetHtml("/Create/1");
+
+        // a second input with this name would bring removed ingredients back as blank ones
+        var input = Assert.Single(Regex.Matches(html, "<input[^>]*name=\"Ingredients\\[0\\]\\.Optional\"[^>]*>")).Value;
+        Assert.Equal(optional, input.Contains("checked"));
     }
 
     #endregion

@@ -58,11 +58,11 @@
 
         </p>
         <h2>Ingredients</h2>
-        <ul>
-            @foreach(var ingredient in Model.Details.Ingredients) {
-                <li>@ingredient.Name - @ingredient.Quantity @ingredient.Unit</li>
-            }
-        </ul>
+        @await Html.PartialAsync("_IngredientList", Model.Details.Ingredients.Where(i => !i.Optional))
+        @if (Model.Details.Ingredients.Any(i => i.Optional)) {
+            <h2>Optional Ingredients</h2>
+            @await Html.PartialAsync("_IngredientList", Model.Details.Ingredients.Where(i => i.Optional))
+        }
         <h2>Steps</h2>
         <ol>
             @foreach (var step in Model.Details.Steps) {

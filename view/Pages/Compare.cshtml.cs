@@ -183,12 +183,16 @@ public class CompareModel : PageModel {
 
         Versions = await VersionService.List(VersionId1);
 
-        string? FormatIngredient(RecipeIngredientDb? i) => i == null ? null : $"{i.Name} {i.Quantity} {i.Unit}";
+        string? FormatIngredient(RecipeIngredientDb? i) => i == null
+            ? null
+            : $"{i.Name}{(i.Optional ? " (optional)" : "")} {i.Quantity} {i.Unit}";
         IngredientComparisons = CompareHelpers.CompareUnordered(
             v1Res.Ingredients.OrderBy(i => i.Name).ToList(),
             v2Res.Ingredients.OrderBy(i => i.Name).ToList(),
             (i1, i2) => i1?.Name == i2?.Name,
-            (i1, i2) => i1?.Quantity == i2?.Quantity && (i1?.Unit ?? "") == (i2?.Unit ?? ""),
+            (i1, i2) => i1?.Quantity == i2?.Quantity
+                && (i1?.Unit ?? "") == (i2?.Unit ?? "")
+                && i1?.Optional == i2?.Optional,
             FormatIngredient,
             _ => null);
 

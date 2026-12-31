@@ -179,7 +179,8 @@ public static class Rand {
                     VersionId = new VersionId(0),
                     Name = Copy.IngredientName(),
                     Quantity = Primitive.Int(1, 20),
-                    Unit = Copy.Units.Random()
+                    Unit = Copy.Units.Random(),
+                    Optional = Primitive.Bool(20)
                 };
             }
 

@@ -1,5 +1,6 @@
 ﻿using core.Data;
 using core.Models;
+using core.Models.DbModels;
 using core.Models.ServiceModels;
 using Xunit;
 using Helpers;
@@ -86,6 +87,44 @@ public class RecipeServiceTests: Sequential {
         var latest = await RecipeService.GetRecipe(createRecipeRes.RecipeId);
         Assert.NotNull(latest);
         Assert.Equal(message, latest.Version.Message);
+    }
+
+    [Fact]
+    public async Task ShouldKeepOptionalIngredients() {
+        await Setup.ResetAndSetupDatabase();
+
+        // creating a recipe
+        var request = Rand.Domain.Requests.CreateRecipeRequest();
+        request.Ingredients = Ingredients(cheeseIsOptional: true);
+        var recipe = await RecipeService.CreateRecipe(request);
+        Assert.NotNull(recipe);
+        await AssertStored(recipe.VersionId, request.Ingredients);
+
+        // editing a version
+        request.Ingredients = Ingredients(cheeseIsOptional: false);
+        await RecipeService.UpdateRecipeVersion(recipe.VersionId, request);
+        await AssertStored(recipe.VersionId, request.Ingredients);
+
+        // creating a new version
+        var versionRequest = Rand.Domain.Requests.CreateRecipeVersionRequest(recipe.VersionId);
+        versionRequest.Ingredients = Ingredients(cheeseIsOptional: true);
+        var newVersion = await RecipeService.CreateRecipeVersion(versionRequest);
+        Assert.NotNull(newVersion);
+        await AssertStored(newVersion, versionRequest.Ingredients);
+        await AssertStored(recipe.VersionId, request.Ingredients);
+
+        return;
+
+        List<CreateIngredientDb> Ingredients(bool cheeseIsOptional) => [
+            new() { Name = "cheese", Quantity = 1, Unit = "cups", Optional = cheeseIsOptional },
+            new() { Name = "tortilla", Quantity = 2, Unit = "ounces" }
+        ];
+
+        async Task AssertStored(VersionId versionId, List<CreateIngredientDb> expected) {
+            var stored = await RecipeService.GetRecipeByVersion(versionId);
+            Assert.NotNull(stored);
+            Assert.Equal(expected, stored.Ingredients.Select(i => i.ToCreateIngredientDb()).OrderBy(i => i.Name));
+        }
     }
 
     [Fact]

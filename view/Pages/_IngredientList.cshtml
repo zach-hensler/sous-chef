@@ -1,0 +1,8 @@
+@using core.Models.DbModels
+@model IEnumerable<RecipeIngredientDb>
+
+<ul>
+    @foreach (var ingredient in Model) {
+        <li>@ingredient.Name - @ingredient.Quantity @ingredient.Unit</li>
+    }
+</ul>

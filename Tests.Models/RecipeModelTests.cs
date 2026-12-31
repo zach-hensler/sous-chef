@@ -114,4 +114,35 @@ public class RecipeModelTests: Sequential {
         Assert.Contains("formaction=\"/Compare/2/3\"", dialog);
         Assert.Contains("formaction=\"/Create/2\"", dialog);
     }
+
+    private static async Task CreateRecipeWithIngredients(params CreateIngredientDb[] ingredients) {
+        await Setup.ResetAndSetupDatabase();
+        var recipe = Rand.Domain.Requests.CreateRecipeRequest();
+        recipe.Ingredients = ingredients.ToList();
+        Assert.NotNull(await RecipeService.CreateRecipe(recipe));
+    }
+
+    [Fact]
+    public async Task ShouldListOptionalIngredientsSeparately() {
+        await CreateRecipeWithIngredients(
+            new CreateIngredientDb { Name = "cheese", Quantity = 1, Unit = "cups", Optional = true },
+            new CreateIngredientDb { Name = "tortilla", Quantity = 2, Unit = "ounces" });
+
+        var html = await TestServer.GetHtml("/Recipe/1");
+
+        var sections = html.Split("<h2>Optional Ingredients</h2>");
+        Assert.Equal(2, sections.Length);
+        Assert.Contains("<li>tortilla - 2 ounces</li>", sections[0]);
+        Assert.DoesNotContain("cheese", sections[0]);
+        Assert.Contains("<li>cheese - 1 cups</li>", sections[1]);
+        Assert.DoesNotContain("tortilla", sections[1]);
+    }
+
+    [Fact]
+    public async Task ShouldHideOptionalHeadingWithoutOptionalIngredients() {
+        await CreateRecipeWithIngredients(
+            new CreateIngredientDb { Name = "tortilla", Quantity = 2, Unit = "ounces" });
+
+        Assert.DoesNotContain("Optional Ingredients", await TestServer.GetHtml("/Recipe/1"));
+    }
 }

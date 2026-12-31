@@ -34,6 +34,16 @@
             id="unit-@i"
             value="@Model.Ingredients[i].Unit"/>
     </div>
+    <div>
+        <label for="optional-@i">Optional: </label>
+        @* asp-for would add a hidden input at the end of the form, which brings removed ingredients back as blank ones *@
+        <input
+            name="Ingredients[@i].Optional"
+            id="optional-@i"
+            value="true"
+            checked="@Model.Ingredients[i].Optional"
+            type="checkbox"/>
+    </div>
 }
 <input
     hx-post="/Create/Index?handler=AddIngredient"
