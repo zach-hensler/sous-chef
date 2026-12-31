@@ -71,11 +71,11 @@ public class RecipeModelTests: Sequential {
     }
 
     private static string GetHeader(string html) {
-        return Regex.Match(html, "<div class=\"header-wrapper\">.*?</div>", RegexOptions.Singleline).Value;
+        return Regex.Match(html, "<div class=\"header-wrapper\">.*?<form", RegexOptions.Singleline).Value;
     }
 
-    private static string GetManageDialog(string html) {
-        return Regex.Match(html, "<dialog id=\"manageDialog\">.*?</dialog>", RegexOptions.Singleline).Value;
+    private static string GetManageMenu(string html) {
+        return Regex.Match(html, "<form id=\"manageMenu\".*?</form>", RegexOptions.Singleline).Value;
     }
 
     [Fact]
@@ -85,9 +85,9 @@ public class RecipeModelTests: Sequential {
 
         var header = GetHeader(await TestServer.GetHtml("/Recipe/1"));
 
-        var buttons = Regex.Matches(header, "<button[^>]*>(.*?)</button>").Select(m => m.Groups[1].Value);
+        var buttons = Regex.Matches(header, @"<button[^>]*>\s*(\w+)").Select(m => m.Groups[1].Value);
         Assert.Equal(["Review", "Manage"], buttons);
-        Assert.Contains("OpenDialogById('manageDialog')", header);
+        Assert.Contains("popovertarget=\"manageMenu\"", header);
     }
 
     [Fact]
@@ -95,11 +95,11 @@ public class RecipeModelTests: Sequential {
         await Setup.ResetAndSetupDatabase();
         await RecipeService.CreateRecipe(Rand.Domain.Requests.CreateRecipeRequest());
 
-        var dialog = GetManageDialog(await TestServer.GetHtml("/Recipe/1"));
+        var menu = GetManageMenu(await TestServer.GetHtml("/Recipe/1"));
 
-        Assert.DoesNotContain("Compare", dialog);
-        Assert.Contains("formaction=\"/Create/1\"", dialog);
-        Assert.Contains("OpenDialogById('deleteDialog')", dialog);
+        Assert.DoesNotContain("Compare", menu);
+        Assert.Contains("formaction=\"/Create/1\"", menu);
+        Assert.Contains("OpenDialogById('deleteDialog')", menu);
     }
 
     [Fact]
@@ -109,10 +109,10 @@ public class RecipeModelTests: Sequential {
         await RecipeService.CreateRecipeVersion(Rand.Domain.Requests.CreateRecipeVersionRequest(new VersionId(1)));
         await RecipeService.CreateRecipeVersion(Rand.Domain.Requests.CreateRecipeVersionRequest(new VersionId(2)));
 
-        var dialog = GetManageDialog(await TestServer.GetHtml("/Recipe/2"));
+        var menu = GetManageMenu(await TestServer.GetHtml("/Recipe/2"));
 
-        Assert.Contains("formaction=\"/Compare/2/3\"", dialog);
-        Assert.Contains("formaction=\"/Create/2\"", dialog);
+        Assert.Contains("formaction=\"/Compare/2/3\"", menu);
+        Assert.Contains("formaction=\"/Create/2\"", menu);
     }
 
     [Fact]
@@ -129,5 +129,63 @@ public class RecipeModelTests: Sequential {
 
         var ingredients = Regex.Matches(html, "<li>(.* - .*)</li>").Select(m => m.Groups[1].Value);
         Assert.Equal(["tortilla - 2 ounces", "cheese (optional) - 1 cups"], ingredients);
+    }
+
+    [Fact]
+    public async Task ShouldShowStepsInOrder() {
+        await using var conn = await Setup.ResetAndGetDatabase();
+        var recipe = Rand.Domain.Requests.CreateRecipeRequest();
+        recipe.Steps = [];
+        await RecipeService.CreateRecipe(recipe);
+
+        // saved out of order, and with enough steps that sorting as text would put "10" before "2"
+        var stepNumbers = Enumerable.Range(1, 11).ToList();
+        foreach (var stepNumber in Enumerable.Reverse(stepNumbers)) {
+            var step = new CreateStepDb { Name = $"step {stepNumber}", Instruction = "instruction" };
+            await Common.RecipeSteps.Create(step, stepNumber, new VersionId(1), conn);
+        }
+
+        var html = await TestServer.GetHtml("/Recipe/1");
+
+        var steps = Regex.Matches(html, "<b>(step .*)</b>").Select(m => m.Groups[1].Value);
+        Assert.Equal(stepNumbers.Select(n => $"step {n}"), steps);
+    }
+
+    [Fact]
+    public async Task ShouldExportToPdfFromManageMenu() {
+        await Setup.ResetAndSetupDatabase();
+        await RecipeService.CreateRecipe(Rand.Domain.Requests.CreateRecipeRequest());
+
+        var menu = GetManageMenu(await TestServer.GetHtml("/Recipe/1"));
+
+        var firstButton = Regex.Match(menu, "<button.*?</button>", RegexOptions.Singleline).Value;
+        Assert.Contains("Export (PDF)", firstButton);
+        Assert.Contains("window.print()", firstButton);
+    }
+
+    [Fact]
+    public async Task ShouldLeaveButtonsAndCommentsOutOfPrint() {
+        await Setup.ResetAndSetupDatabase();
+        await RecipeService.CreateRecipe(Rand.Domain.Requests.CreateRecipeRequest());
+
+        var html = await TestServer.GetHtml("/Recipe/1");
+
+        Assert.Contains("<div class=\"header-action-wrapper no-print\">", html);
+        Assert.Matches("<div class=\"no-print\">\\s*<h2 id=\"comments\">", html);
+    }
+
+    [Theory]
+    [InlineData("Crispy and quick", true)]
+    [InlineData(null, false)]
+    public async Task ShouldOnlyPrintDescriptionWhenThereIsOne(string? description, bool expected) {
+        await Setup.ResetAndSetupDatabase();
+        var recipe = Rand.Domain.Requests.CreateRecipeRequest();
+        recipe = recipe with { Recipe = recipe.Recipe with { Description = description } };
+        await RecipeService.CreateRecipe(recipe);
+
+        var html = await TestServer.GetHtml("/Recipe/1");
+
+        Assert.Equal(expected, html.Contains($"<p class=\"print-only\">{description}</p>"));
+        Assert.Equal(expected, html.Contains("print-only"));
     }
 }

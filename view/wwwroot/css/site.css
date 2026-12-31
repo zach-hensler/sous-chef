@@ -310,3 +310,40 @@ svg {
 .underlined {
   text-decoration: underline;
 }
+
+/* ---------------------- */
+/* Printing (+ PDF export) */
+/* ---------------------- */
+@media not print {
+  .print-only {
+    display: none;
+  }
+}
+
+@media print {
+  header, dialog, .no-print {
+    display: none !important; /* pages can set their own display after this file loads */
+  }
+
+  body {
+    margin: 0;
+    background-color: white;
+  }
+
+  main {
+    width: 100%;
+    max-width: none;
+  }
+
+  h1 {
+    margin-top: 0;
+  }
+
+  h2 {
+    break-after: avoid;
+  }
+
+  li {
+    break-inside: avoid;
+  }
+}

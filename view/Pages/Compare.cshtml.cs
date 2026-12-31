@@ -196,10 +196,9 @@ public class CompareModel : PageModel {
             FormatIngredient,
             _ => null);
 
-        // step numbers are stored as text, so "10" would sort before "2"
         StepComparisons = CompareHelpers.CompareOrdered(
-            v1Res.Steps.OrderBy(s => int.Parse(s.StepNumber)).ToList(),
-            v2Res.Steps.OrderBy(s => int.Parse(s.StepNumber)).ToList(),
+            v1Res.Steps,
+            v2Res.Steps,
             // a renamed step is still the same step if its instructions didn't change
             (s1, s2) => s1?.Name == s2?.Name
                 || (!string.IsNullOrWhiteSpace(s1?.Instruction) && s1.Instruction == s2?.Instruction),

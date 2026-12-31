@@ -4,7 +4,7 @@
     ViewData["Title"] = Model.Details?.RecipeMetadata.Name;
     const string deleteDialog = "deleteDialog";
     const string madeItDialog = "madeItDialog";
-    const string manageDialog = "manageDialog";
+    const string manageMenu = "manageMenu";
     const string rating = "rating";
 }
 
@@ -28,6 +28,43 @@
         flex: 1 1 0;
         margin: var(--small);
     }
+
+    .manage-button {
+        display: flex;
+        align-items: center;
+        gap: var(--small);
+        anchor-name: --manage-button;
+    }
+    .manage-button svg {
+        transition: rotate 0.2s;
+    }
+    .manage-button:has(+ :popover-open) svg {
+        rotate: 180deg;
+    }
+
+    .manage-menu {
+        width: 200px;
+        padding: var(--extra-small);
+        border: solid 2px var(--bg-color-darkest);
+        border-radius: var(--border-radius);
+        box-shadow: 0 0 var(--small) var(--bg-color-darkest);
+    }
+    .manage-menu button {
+        width: 100%;
+        margin: 3px 0;
+        padding: var(--small);
+        text-align: start;
+    }
+
+    /* browsers without anchor positioning show the menu in the middle of the screen */
+    @@supports (position-area: bottom) {
+        .manage-menu {
+            position-anchor: --manage-button;
+            position-area: bottom span-left;
+            position-try-fallbacks: flip-inline;
+            margin: var(--extra-small) 0;
+        }
+    }
 </style>
 <div>
     @if (Model.Details == null) {
@@ -36,11 +73,38 @@
     else {
         <div class="header-wrapper">
             <h1>@Model.Details.RecipeMetadata.Name</h1>
-            <div class="header-action-wrapper">
+            <div class="header-action-wrapper no-print">
                 <button class="header-action primary" onclick="OpenDialogById('@madeItDialog')">Review</button>
-                <button class="header-action" onclick="OpenDialogById('@manageDialog')">Manage</button>
+                <button class="header-action manage-button" popovertarget="@manageMenu">
+                    Manage
+                    <svg xmlns="http://www.w3.org/2000/svg" height="6px" viewBox="280 -560 400 200" width="12px">
+                        <path d="M480-360 280-560h400L480-360Z"/>
+                    </svg>
+                </button>
+                <form id="@manageMenu" class="manage-menu" popover>
+                    <button
+                        class="primary"
+                        type="button"
+                        popovertarget="@manageMenu"
+                        onclick="window.print()">
+                        Export (PDF)
+                    </button>
+                    @if (Model.Versions.Count > 1) {
+                        <button
+                            asp-page="/Compare"
+                            asp-route-id1="@Model.Versions[^2].VersionId"
+                            asp-route-id2="@Model.Versions[^1].VersionId">
+                            Compare
+                        </button>
+                    }
+                    <button asp-page="/Create/Index" asp-route-versionId="@Model.Id">Edit</button>
+                    <button class="warning" type="button" onclick="OpenDialogById('@deleteDialog')">Delete</button>
+                </form>
             </div>
         </div>
+        @if (!string.IsNullOrWhiteSpace(Model.Details.RecipeMetadata.Description)) {
+            <p class="print-only">@Model.Details.RecipeMetadata.Description</p>
+        }
         @if (!string.IsNullOrWhiteSpace(Model.Details.RecipeMetadata.OriginalAuthor)) {
             <p>Original Author: @Model.Details.RecipeMetadata.OriginalAuthor</p>
         }
@@ -74,35 +138,37 @@
             }
         </ol>
     }
-    <h2 id="comments">Comments</h2>
-    @if (Model.Comments.Count == 0) {
-        <p>No comments yet!</p>
-    }
-    else {
-        var isFirstComment = true;
-        foreach (var comment in Model.Comments.Where(c => c.VersionId == Model.Details?.Version.VersionId).OrderByDescending(c => c.CreatedAt)) {
-            if (!isFirstComment) {
-                <hr />
+    <div class="no-print">
+        <h2 id="comments">Comments</h2>
+        @if (Model.Comments.Count == 0) {
+            <p>No comments yet!</p>
+        }
+        else {
+            var isFirstComment = true;
+            foreach (var comment in Model.Comments.Where(c => c.VersionId == Model.Details?.Version.VersionId).OrderByDescending(c => c.CreatedAt)) {
+                if (!isFirstComment) {
+                    <hr />
+                }
+                isFirstComment = false;
+                <p>Rating: @($"{comment.Rating}/5") at @ViewUtils.FormatDate(comment.CreatedAt)</p>
+                @if (!string.IsNullOrWhiteSpace(comment.Comment)) {
+                    <p>Comment: @comment.Comment</p>
+                }
             }
-            isFirstComment = false;
-            <p>Rating: @($"{comment.Rating}/5") at @ViewUtils.FormatDate(comment.CreatedAt)</p>
-            @if (!string.IsNullOrWhiteSpace(comment.Comment)) {
-                <p>Comment: @comment.Comment</p>
+            <h2>Previous Comments</h2>
+            isFirstComment = true;
+            foreach (var comment in Model.Comments.Where(c => c.VersionId != Model.Details?.Version.VersionId).OrderByDescending(c => c.CreatedAt)) {
+                if (!isFirstComment) {
+                    <hr />
+                }
+                isFirstComment = false;
+                <p>Rating: @($"{comment.Rating}/5") at @ViewUtils.FormatDate(comment.CreatedAt)</p>
+                @if (!string.IsNullOrWhiteSpace(comment.Comment)) {
+                    <p>Comment: @comment.Comment</p>
+                }
             }
         }
-        <h2>Previous Comments</h2>
-        isFirstComment = true;
-        foreach (var comment in Model.Comments.Where(c => c.VersionId != Model.Details?.Version.VersionId).OrderByDescending(c => c.CreatedAt)) {
-            if (!isFirstComment) {
-                <hr />
-            }
-            isFirstComment = false;
-            <p>Rating: @($"{comment.Rating}/5") at @ViewUtils.FormatDate(comment.CreatedAt)</p>
-            @if (!string.IsNullOrWhiteSpace(comment.Comment)) {
-                <p>Comment: @comment.Comment</p>
-            }
-        }
-    }
+    </div>
     <dialog id="@madeItDialog">
         <form method="post">
             <div>
@@ -131,28 +197,6 @@
                     </button>
                 </div>
             </div>
-        </form>
-    </dialog>
-    <dialog id="@manageDialog">
-        <form class="dialog-button-wrapper">
-            @if (Model.Versions.Count > 1) {
-                <button
-                    class="dialog-button"
-                    asp-page="/Compare"
-                    asp-route-id1="@Model.Versions[^2].VersionId"
-                    asp-route-id2="@Model.Versions[^1].VersionId">
-                    Compare
-                </button>
-            }
-            <button class="dialog-button" asp-page="/Create/Index" asp-route-versionId="@Model.Id">Edit</button>
-            <button
-                class="warning dialog-button"
-                type="button"
-                onclick="CloseDialogById('@manageDialog'); OpenDialogById('@deleteDialog')">
-                Delete
-            </button>
-            <hr/>
-            <button class="dialog-button" type="button" onclick="CloseDialogById('@manageDialog')">Close</button>
         </form>
     </dialog>
     <dialog id="@deleteDialog">
