@@ -1,4 +1,5 @@
-﻿using core.Data;
+﻿using System.Text.RegularExpressions;
+using core.Data;
 using core.Models;
 using core.Models.DbModels;
 using Helpers;
@@ -67,5 +68,50 @@ public class RecipeModelTests: Sequential {
         Assert.NotNull(model.Details);
         Assert.NotEqual(model.Details.Version.Message, latest.Message);
         Assert.Equal(4, model.Versions.Count);
+    }
+
+    private static string GetHeader(string html) {
+        return Regex.Match(html, "<div class=\"header-wrapper\">.*?</div>", RegexOptions.Singleline).Value;
+    }
+
+    private static string GetManageDialog(string html) {
+        return Regex.Match(html, "<dialog id=\"manageDialog\">.*?</dialog>", RegexOptions.Singleline).Value;
+    }
+
+    [Fact]
+    public async Task ShouldOnlyShowReviewAndManageInHeader() {
+        await Setup.ResetAndSetupDatabase();
+        await RecipeService.CreateRecipe(Rand.Domain.Requests.CreateRecipeRequest());
+
+        var header = GetHeader(await TestServer.GetHtml("/Recipe/1"));
+
+        var buttons = Regex.Matches(header, "<button[^>]*>(.*?)</button>").Select(m => m.Groups[1].Value);
+        Assert.Equal(["Review", "Manage"], buttons);
+        Assert.Contains("OpenDialogById('manageDialog')", header);
+    }
+
+    [Fact]
+    public async Task ShouldNotShowCompareWithOneVersion() {
+        await Setup.ResetAndSetupDatabase();
+        await RecipeService.CreateRecipe(Rand.Domain.Requests.CreateRecipeRequest());
+
+        var dialog = GetManageDialog(await TestServer.GetHtml("/Recipe/1"));
+
+        Assert.DoesNotContain("Compare", dialog);
+        Assert.Contains("formaction=\"/Create/1\"", dialog);
+        Assert.Contains("OpenDialogById('deleteDialog')", dialog);
+    }
+
+    [Fact]
+    public async Task ShouldCompareLatestVersionsWithMultipleVersions() {
+        await Setup.ResetAndSetupDatabase();
+        await RecipeService.CreateRecipe(Rand.Domain.Requests.CreateRecipeRequest());
+        await RecipeService.CreateRecipeVersion(Rand.Domain.Requests.CreateRecipeVersionRequest(new VersionId(1)));
+        await RecipeService.CreateRecipeVersion(Rand.Domain.Requests.CreateRecipeVersionRequest(new VersionId(2)));
+
+        var dialog = GetManageDialog(await TestServer.GetHtml("/Recipe/2"));
+
+        Assert.Contains("formaction=\"/Compare/2/3\"", dialog);
+        Assert.Contains("formaction=\"/Create/2\"", dialog);
     }
 }
