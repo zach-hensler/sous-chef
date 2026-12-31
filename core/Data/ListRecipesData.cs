@@ -15,7 +15,6 @@ public static class ListRecipesData {
             _ => throw new ArgumentOutOfRangeException()
         };
         var categoryFilter = request.CategoryFilter?.ToString();
-        var nameFilter = request.NameFilter;
         return (await conn.QueryAsync<ListRecipesResponse.RecipeItem>(
             $"""
                 SELECT
@@ -31,7 +30,7 @@ public static class ListRecipesData {
                 GROUP BY r.recipe_id
                 ORDER BY {orderBy}
                 """,
-                new { categoryFilter, nameFilter }))
+                new { categoryFilter, request.NameFilter }))
             .ToList();
     }
 }

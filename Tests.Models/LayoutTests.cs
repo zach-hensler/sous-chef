@@ -31,12 +31,13 @@ public class LayoutTests {
     }
 
     [Fact]
-    public async Task ShouldRenderSearchBetweenHomeLinkAndMenu() {
+    public async Task ShouldRenderWorkingSearchBetweenHomeLinkAndMenu() {
         var nav = await GetNav();
 
         var search = nav.IndexOf("type=\"search\"", StringComparison.Ordinal);
         Assert.True(search > nav.IndexOf("href=\"/\"", StringComparison.Ordinal));
         Assert.True(search < nav.IndexOf("id=\"nav-menu\"", StringComparison.Ordinal));
+        Assert.Contains("hx-get=\"/Index?handler=Search\"", nav);
     }
 
     [Theory]
