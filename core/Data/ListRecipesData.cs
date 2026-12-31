@@ -15,6 +15,7 @@ public static class ListRecipesData {
             _ => throw new ArgumentOutOfRangeException()
         };
         var categoryFilter = request.CategoryFilter?.ToString();
+        var nameFilter = request.NameFilter;
         return (await conn.QueryAsync<ListRecipesResponse.RecipeItem>(
             $"""
                 SELECT
@@ -26,10 +27,11 @@ public static class ListRecipesData {
                 INNER JOIN recipe_versions rv ON rv.recipe_id = r.recipe_id
                 LEFT JOIN recipe_comments c on rv.version_id = c.version_id
                 WHERE (@categoryFilter is null OR r.category = @CategoryFilter)
+                    AND (@nameFilter is null OR STRPOS(LOWER(r.name), LOWER(@nameFilter)) > 0)
                 GROUP BY r.recipe_id
                 ORDER BY {orderBy}
                 """,
-                new { categoryFilter }))
+                new { categoryFilter, nameFilter }))
             .ToList();
     }
 }

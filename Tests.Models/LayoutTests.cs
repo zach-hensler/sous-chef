@@ -1,17 +1,12 @@
 using System.Text.RegularExpressions;
-using Microsoft.AspNetCore.Mvc.Testing;
 using Xunit;
 
 namespace PageTests;
 
 public class LayoutTests {
     private static async Task<string> GetNav() {
-        await using var factory = new WebApplicationFactory<Program>()
-            .WithWebHostBuilder(b => b.UseSetting("environment", "Production"));
-        using var client = factory.CreateClient();
-
         // The create page uses the shared layout and doesn't read from the database
-        var html = await client.GetStringAsync("/Create", TestContext.Current.CancellationToken);
+        var html = await TestServer.GetHtml("/Create");
         return Regex.Match(html, "<nav.*?</nav>", RegexOptions.Singleline).Value;
     }
 
@@ -33,6 +28,15 @@ public class LayoutTests {
         var menuStart = nav.IndexOf("id=\"nav-menu\"", StringComparison.Ordinal);
         Assert.True(menuStart > 0);
         Assert.Contains("href=\"/\"", nav[..menuStart]);
+    }
+
+    [Fact]
+    public async Task ShouldRenderSearchBetweenHomeLinkAndMenu() {
+        var nav = await GetNav();
+
+        var search = nav.IndexOf("type=\"search\"", StringComparison.Ordinal);
+        Assert.True(search > nav.IndexOf("href=\"/\"", StringComparison.Ordinal));
+        Assert.True(search < nav.IndexOf("id=\"nav-menu\"", StringComparison.Ordinal));
     }
 
     [Theory]
