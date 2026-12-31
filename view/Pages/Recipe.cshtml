@@ -58,12 +58,12 @@
 
         </p>
         <h2>Ingredients</h2>
-        @await Html.PartialAsync("_IngredientList", Model.Details.Ingredients.Where(i => !i.Optional))
-        var optionalIngredients = Model.Details.Ingredients.Where(i => i.Optional).ToList();
-        @if (optionalIngredients.Count > 0) {
-            <h2>Optional Ingredients</h2>
-            @await Html.PartialAsync("_IngredientList", optionalIngredients)
-        }
+        <ul>
+            @* false sorts before true, so optional ingredients go last *@
+            @foreach (var ingredient in Model.Details.Ingredients.OrderBy(i => i.Optional)) {
+                <li>@ViewUtils.FormatIngredientName(ingredient) - @ingredient.Quantity @ingredient.Unit</li>
+            }
+        </ul>
         <h2>Steps</h2>
         <ol>
             @foreach (var step in Model.Details.Steps) {
