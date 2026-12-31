@@ -32,10 +32,10 @@
     .manage-button {
         display: flex;
         align-items: center;
+        gap: var(--small);
         anchor-name: --manage-button;
     }
     .manage-button svg {
-        margin-right: calc(-1 * var(--small));
         transition: rotate 0.2s;
     }
     .manage-button:has(+ :popover-open) svg {
@@ -77,7 +77,7 @@
                 <button class="header-action primary" onclick="OpenDialogById('@madeItDialog')">Review</button>
                 <button class="header-action manage-button" popovertarget="@manageMenu">
                     Manage
-                    <svg xmlns="http://www.w3.org/2000/svg" height="20px" viewBox="180 -780 600 600" width="20px">
+                    <svg xmlns="http://www.w3.org/2000/svg" height="6px" viewBox="280 -560 400 200" width="12px">
                         <path d="M480-360 280-560h400L480-360Z"/>
                     </svg>
                 </button>
