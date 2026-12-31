@@ -67,7 +67,7 @@ public static class CompareHelpers {
         Func<T?, T?, bool> equals,
         Func<T?, string?> lineOneFormatter,
         Func<T?, string?> lineTwoFormatter) where T : class {
-        var scores = ScorePairings(oldList, newList, PairScore);
+        var scores = ScorePairings(oldList, newList, GetPairScore);
         var comparisons = new List<Comparison>();
         var oldCounter = 0;
         var newCounter = 0;
@@ -77,7 +77,7 @@ public static class CompareHelpers {
             var oldItem = oldList[oldCounter];
             var newItem = newList[newCounter];
             var score = scores[oldCounter, newCounter];
-            var pairScore = PairScore(oldItem, newItem);
+            var pairScore = GetPairScore(oldItem, newItem);
 
             if (pairScore > 0 && score == pairScore + scores[oldCounter + 1, newCounter + 1]) {
                 var type = equals(oldItem, newItem) ? ComparisonType.Same : ComparisonType.Updated;
@@ -102,10 +102,10 @@ public static class CompareHelpers {
         return comparisons;
 
         // One identical pair outranks any number of modified pairs
-        int PairScore(T oldItem, T newItem) =>
-            equals(oldItem, newItem) ? oldList.Count + 1
-            : matches(oldItem, newItem) ? 1
-            : 0;
+        int GetPairScore(T oldItem, T newItem) =>
+            equals(oldItem, newItem)
+                ? oldList.Count + 1
+                : matches(oldItem, newItem) ? 1 : 0;
 
         Comparison Format(T? item1, T? item2, ComparisonType type) => new() {
             Type = type,
