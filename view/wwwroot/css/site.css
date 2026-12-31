@@ -321,7 +321,7 @@ svg {
 }
 
 @media print {
-  header, .no-print {
+  header, dialog, .no-print {
     display: none !important; /* pages can set their own display after this file loads */
   }
 
