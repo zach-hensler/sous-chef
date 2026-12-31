@@ -22,6 +22,19 @@
             <img height="32px" src="/icon.png" alt="Penguin Logo">
             <span><b>&nbsp;Sous Chef</b></span>
         </a>
+        <div class="nav-search">
+            <input
+                type="search"
+                name="name"
+                placeholder="Search"
+                aria-label="Search recipes by name"
+                autocomplete="off"
+                hx-get="/Index?handler=Search"
+                hx-trigger="input changed delay:200ms"
+                hx-target="#@ViewIds.NavSearchResults">
+            @* tabindex keeps the results open while one is clicked, since Safari doesn't focus links on click *@
+            <div id="@ViewIds.NavSearchResults" class="nav-search-results" tabindex="-1"></div>
+        </div>
         <div id="@ViewIds.NavMenu" class="nav-item">
             <a class="nav-icon" asp-page="/Wishlist/Index">
                 <svg xmlns="http://www.w3.org/2000/svg" height="24px" viewBox="0 -960 960 960" width="24px">

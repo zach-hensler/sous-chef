@@ -83,7 +83,7 @@ public class RecipeModelTests: Sequential {
         await Setup.ResetAndSetupDatabase();
         await RecipeService.CreateRecipe(Rand.Domain.Requests.CreateRecipeRequest());
 
-        var header = GetHeader(await RenderedPage.GetHtml("/Recipe/1"));
+        var header = GetHeader(await TestServer.GetHtml("/Recipe/1"));
 
         var buttons = Regex.Matches(header, "<button[^>]*>(.*?)</button>").Select(m => m.Groups[1].Value);
         Assert.Equal(["Review", "Manage"], buttons);
@@ -95,7 +95,7 @@ public class RecipeModelTests: Sequential {
         await Setup.ResetAndSetupDatabase();
         await RecipeService.CreateRecipe(Rand.Domain.Requests.CreateRecipeRequest());
 
-        var dialog = GetManageDialog(await RenderedPage.GetHtml("/Recipe/1"));
+        var dialog = GetManageDialog(await TestServer.GetHtml("/Recipe/1"));
 
         Assert.DoesNotContain("Compare", dialog);
         Assert.Contains("formaction=\"/Create/1\"", dialog);
@@ -109,7 +109,7 @@ public class RecipeModelTests: Sequential {
         await RecipeService.CreateRecipeVersion(Rand.Domain.Requests.CreateRecipeVersionRequest(new VersionId(1)));
         await RecipeService.CreateRecipeVersion(Rand.Domain.Requests.CreateRecipeVersionRequest(new VersionId(2)));
 
-        var dialog = GetManageDialog(await RenderedPage.GetHtml("/Recipe/2"));
+        var dialog = GetManageDialog(await TestServer.GetHtml("/Recipe/2"));
 
         Assert.Contains("formaction=\"/Compare/2/3\"", dialog);
         Assert.Contains("formaction=\"/Create/2\"", dialog);

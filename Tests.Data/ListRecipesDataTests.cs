@@ -32,6 +32,31 @@ public class ListRecipesDataTests: Sequential {
     }
 
     [Theory]
+    [InlineData(null, "50% Rye Bread", "Beef Tacos", "Taco_Salad")]
+    [InlineData("Beef Tacos", "Beef Tacos")]
+    [InlineData("taco", "Beef Tacos", "Taco_Salad")]
+    [InlineData("TACO", "Beef Tacos", "Taco_Salad")]
+    [InlineData("%", "50% Rye Bread")]
+    [InlineData("_", "Taco_Salad")]
+    [InlineData("pizza")]
+    [InlineData("described")]
+    public async Task ShouldFilterByName(string? filterName, params string[] expected) {
+        await using var conn = await Setup.ResetAndGetDatabase();
+
+        foreach (var name in new[] { "Taco_Salad", "Beef Tacos", "50% Rye Bread" }) {
+            var req = Rand.Domain.Requests.CreateRecipeRequest();
+            await RecipeService.CreateRecipe(req with {
+                Recipe = req.Recipe with { Name = name, Description = "described" }
+            });
+        }
+
+        var list = await ListRecipesData.Get(new ListRecipesRequest(SortStrategies.Alphabetical) {
+            NameFilter = filterName
+        }, conn);
+        Assert.Equal(expected, list.Select(r => r.Name));
+    }
+
+    [Theory]
     [InlineData(new int[] {}, 0)]
     [InlineData(new[] {1}, 1)]
     [InlineData(new[] {5}, 5)]

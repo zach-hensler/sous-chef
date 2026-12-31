@@ -6,7 +6,7 @@ namespace PageTests;
 public class LayoutTests {
     private static async Task<string> GetNav() {
         // The create page uses the shared layout and doesn't read from the database
-        var html = await RenderedPage.GetHtml("/Create");
+        var html = await TestServer.GetHtml("/Create");
         return Regex.Match(html, "<nav.*?</nav>", RegexOptions.Singleline).Value;
     }
 
@@ -28,6 +28,16 @@ public class LayoutTests {
         var menuStart = nav.IndexOf("id=\"nav-menu\"", StringComparison.Ordinal);
         Assert.True(menuStart > 0);
         Assert.Contains("href=\"/\"", nav[..menuStart]);
+    }
+
+    [Fact]
+    public async Task ShouldRenderWorkingSearchBetweenHomeLinkAndMenu() {
+        var nav = await GetNav();
+
+        var search = nav.IndexOf("type=\"search\"", StringComparison.Ordinal);
+        Assert.True(search > nav.IndexOf("href=\"/\"", StringComparison.Ordinal));
+        Assert.True(search < nav.IndexOf("id=\"nav-menu\"", StringComparison.Ordinal));
+        Assert.Contains("hx-get=\"/Index?handler=Search\"", nav);
     }
 
     [Theory]

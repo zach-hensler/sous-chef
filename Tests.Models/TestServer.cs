@@ -3,7 +3,7 @@ using Xunit;
 
 namespace PageTests;
 
-public static class RenderedPage {
+public static class TestServer {
     public static async Task<string> GetHtml(string path) {
         await using var factory = new WebApplicationFactory<Program>()
             .WithWebHostBuilder(b => b.UseSetting("environment", "Production"));
