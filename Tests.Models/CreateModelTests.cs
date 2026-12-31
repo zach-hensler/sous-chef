@@ -168,22 +168,21 @@ public class CreateModelTests: Sequential {
     [InlineData(2)]
     [InlineData(3)]
     public void ShouldRemoveIngredients(int removedIndex) {
+        // names are fixed because random ingredient names can repeat
+        string[] names = ["name0", "name1", "name2", "name3"];
         var model = new CreateModel {
             PageContext = Setup.GetPageContext(),
             MetadataProvider = Setup.MetadataProvider(),
-            Ingredients = [
-                Rand.Domain.Db.RecipeIngredientDb().ToCreateIngredientDb(),
-                Rand.Domain.Db.RecipeIngredientDb().ToCreateIngredientDb(),
-                Rand.Domain.Db.RecipeIngredientDb().ToCreateIngredientDb(),
-                Rand.Domain.Db.RecipeIngredientDb().ToCreateIngredientDb()
-            ]
+            Ingredients = names.Select(n => new CreateIngredientDb {
+                    Name = n,
+                    Quantity = 1,
+                    Unit = "cups"
+                })
+                .ToList()
         };
-        var initialCount = model.Ingredients.Count;
 
-        var removedName = model.Ingredients[removedIndex].Name;
         model.OnPostRemoveIngredient(model.Ingredients, removedIndex);
-        Assert.Equal(initialCount - 1, model.Ingredients.Count);
-        Assert.DoesNotContain(model.Ingredients, i => i.Name == removedName);
+        Assert.Equal(names.Where((_, i) => i != removedIndex), model.Ingredients.Select(i => i.Name));
     }
 
     #endregion
