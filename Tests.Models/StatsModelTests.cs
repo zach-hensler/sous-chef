@@ -79,7 +79,7 @@ public class StatsModelTests {
         var model = new StatsModel { PageContext = Setup.GetPageContext() };
         await model.OnGet();
 
-        Assert.Equal("Recent", Assert.Single(model.RecipeCounts).Name);
+        Assert.Equal("Recent", Assert.Single(model.RecentFavorites).Name);
         Assert.Equal("Classic", Assert.Single(model.Classics).Name);
     }
 

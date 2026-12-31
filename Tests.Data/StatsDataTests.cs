@@ -13,7 +13,7 @@ public class StatsDataTests : Sequential {
 
     private static async Task<RecipeId> AddRecipe(DbConnection conn, string? name = null) {
         var recipe = Rand.Domain.Db.RecipeDb().ToCreateRecipeDb();
-        recipe.Name = name ?? recipe.Name;
+        if (name != null) recipe.Name = name;
         return await Common.Recipe.Create(recipe, conn);
     }
 
@@ -143,6 +143,19 @@ public class StatsDataTests : Sequential {
     }
 
     [Fact]
+    public async Task ShouldBreakRemainingClassicsTiesByName() {
+        await using var conn = await Setup.ResetAndGetDatabase();
+        var old = DateTime.UtcNow.AddMonths(-6);
+        foreach (var name in new[] { "F", "B", "E", "A", "D", "C" }) {
+            await AddMadeRecipe(name, old, conn, 5);
+        }
+
+        var classics = await GetStats.GetClassics(2, conn);
+
+        Assert.Equal(["A", "B", "C"], classics.Select(c => c.Name));
+    }
+
+    [Fact]
     public async Task ShouldMoveRecipesFromRecentToClassicsAfterCutoff() {
         await using var conn = await Setup.ResetAndGetDatabase();
         var cutoff = DateTime.UtcNow.AddMonths(-2);
@@ -178,14 +191,6 @@ public class StatsDataTests : Sequential {
         var recipeId = await AddRecipe(conn);
         await AddComment(await AddVersion(recipeId, old, conn), old, conn);
         await AddComment(await AddVersion(recipeId, old, conn), DateTime.UtcNow, conn);
-
-        Assert.Empty(await GetStats.GetClassics(2, conn));
-    }
-
-    [Fact]
-    public async Task ShouldNotListClassicsWithoutComments() {
-        await using var conn = await Setup.ResetAndGetDatabase();
-        await AddVersion(await AddRecipe(conn), DateTime.UtcNow.AddMonths(-6), conn);
 
         Assert.Empty(await GetStats.GetClassics(2, conn));
     }

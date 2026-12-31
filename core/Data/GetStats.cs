@@ -1,11 +1,9 @@
 using System.Data.Common;
-using core.Models.DbModels;
 using Dapper;
 
 namespace core.Data;
 
 public record RecipeMadeCount {
-    public required RecipeId RecipeId { get; init; }
     public required string Name { get; init; }
     public required int Count { get; init; }
     public required float AvgScore { get; init; }
@@ -63,7 +61,7 @@ public static class GetStats {
                 INNER JOIN recipes r on r.recipe_id = v.recipe_id
                 GROUP BY r.name, r.recipe_id
                 HAVING MAX(c.created_at) <= (now() - INTERVAL '{monthsSinceMade} MONTH')
-                ORDER BY count(*) DESC, avg_score DESC
+                ORDER BY count(*) DESC, avg_score DESC, r.name
                 LIMIT 3;
                 """))
             .ToList();

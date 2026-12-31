@@ -72,7 +72,7 @@
     <hr />
     <h2>Recent Favorites</h2>
     <p>(@recentStart - @ViewUtils.FormatDate(DateTime.UtcNow))</p>
-    @await Html.PartialAsync("_StatsRecipeList", Model.RecipeCounts)
+    @await Html.PartialAsync("_StatsRecipeList", Model.RecentFavorites)
     <hr />
     <h2>The Classics</h2>
     <p>(Most made, but not since @recentStart)</p>
