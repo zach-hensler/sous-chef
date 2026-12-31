@@ -180,6 +180,7 @@ public static class Common {
                     SELECT *
                     FROM recipe_steps
                     WHERE version_id = @versionId
+                    ORDER BY step_number::int -- stored as text, so "10" would sort before "2"
                     """,
                     new { versionId }))
                 .ToList();
