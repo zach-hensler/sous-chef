@@ -9,11 +9,6 @@ DONE
         - chron script to regularly backup to a usb drive
         - if more than x backups found, delete the oldest
 
-- Recipe Details
-    - Move Edit/Compare/Delete buttons to a "Manage Button"
-    - Manage button would launch a dialog or a collapsible section
-    - Review button would still be visible
-
 - optional ingredients
   - add boolean (optional) to db
   - add checkbox to create
