@@ -59,9 +59,10 @@
         </p>
         <h2>Ingredients</h2>
         @await Html.PartialAsync("_IngredientList", Model.Details.Ingredients.Where(i => !i.Optional))
-        @if (Model.Details.Ingredients.Any(i => i.Optional)) {
+        var optionalIngredients = Model.Details.Ingredients.Where(i => i.Optional).ToList();
+        @if (optionalIngredients.Count > 0) {
             <h2>Optional Ingredients</h2>
-            @await Html.PartialAsync("_IngredientList", Model.Details.Ingredients.Where(i => i.Optional))
+            @await Html.PartialAsync("_IngredientList", optionalIngredients)
         }
         <h2>Steps</h2>
         <ol>

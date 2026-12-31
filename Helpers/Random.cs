@@ -25,7 +25,7 @@ public static class Rand {
         }
 
         public static bool Bool(int percentageSuccess = 50) {
-            return Int(0, 100) <= 50;
+            return Int(0, 100) < percentageSuccess;
         }
 
         public static char Char() {

@@ -200,6 +200,8 @@ public class CreateModelTests: Sequential {
         // a second input with this name would bring removed ingredients back as blank ones
         var input = Assert.Single(Regex.Matches(html, "<input[^>]*name=\"Ingredients\\[0\\]\\.Optional\"[^>]*>")).Value;
         Assert.Equal(optional, input.Contains("checked"));
+        // without a value the browser sends "on", which can't be read as a bool
+        Assert.Contains("value=\"true\"", input);
     }
 
     #endregion
