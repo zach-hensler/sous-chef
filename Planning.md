@@ -9,12 +9,6 @@ DONE
         - chron script to regularly backup to a usb drive
         - if more than x backups found, delete the oldest
 
-- optional ingredients
-  - add boolean (optional) to db
-  - add checkbox to create
-  - separate "optional" ingredients on details page
-  - separate "optional" ingredients on compare page?
-
 - Export Recipe to PDF
 
 

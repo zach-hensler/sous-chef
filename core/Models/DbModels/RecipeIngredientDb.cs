@@ -6,12 +6,14 @@ public record RecipeIngredientDb {
     public required string Name { get; init; }
     public required float Quantity { get; init; }
     public required string Unit { get; init; }
+    public required bool Optional { get; init; }
 
     public CreateIngredientDb ToCreateIngredientDb() {
         return new CreateIngredientDb {
             Name = Name,
             Quantity = Quantity,
-            Unit = Unit
+            Unit = Unit,
+            Optional = Optional
         };
     }
 }
@@ -20,4 +22,5 @@ public record CreateIngredientDb {
     public required string Name { get; init; }
     public required float Quantity { get; init; }
     public string? Unit { get; init; }
+    public bool Optional { get; init; }
 }

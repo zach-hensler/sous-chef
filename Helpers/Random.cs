@@ -25,7 +25,7 @@ public static class Rand {
         }
 
         public static bool Bool(int percentageSuccess = 50) {
-            return Int(0, 100) <= 50;
+            return Int(0, 100) < percentageSuccess;
         }
 
         public static char Char() {
@@ -179,7 +179,8 @@ public static class Rand {
                     VersionId = new VersionId(0),
                     Name = Copy.IngredientName(),
                     Quantity = Primitive.Int(1, 20),
-                    Unit = Copy.Units.Random()
+                    Unit = Copy.Units.Random(),
+                    Optional = Primitive.Bool(20)
                 };
             }
 

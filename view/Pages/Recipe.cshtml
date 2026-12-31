@@ -59,8 +59,9 @@
         </p>
         <h2>Ingredients</h2>
         <ul>
-            @foreach(var ingredient in Model.Details.Ingredients) {
-                <li>@ingredient.Name - @ingredient.Quantity @ingredient.Unit</li>
+            @* false sorts before true, so optional ingredients go last *@
+            @foreach (var ingredient in Model.Details.Ingredients.OrderBy(i => i.Optional)) {
+                <li>@ViewUtils.FormatIngredientName(ingredient) - @ingredient.Quantity @ingredient.Unit</li>
             }
         </ul>
         <h2>Steps</h2>

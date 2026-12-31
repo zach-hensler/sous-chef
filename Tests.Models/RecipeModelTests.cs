@@ -114,4 +114,20 @@ public class RecipeModelTests: Sequential {
         Assert.Contains("formaction=\"/Compare/2/3\"", dialog);
         Assert.Contains("formaction=\"/Create/2\"", dialog);
     }
+
+    [Fact]
+    public async Task ShouldListOptionalIngredientsLast() {
+        await Setup.ResetAndSetupDatabase();
+        var recipe = Rand.Domain.Requests.CreateRecipeRequest();
+        recipe.Ingredients = [
+            new CreateIngredientDb { Name = "cheese", Quantity = 1, Unit = "cups", Optional = true },
+            new CreateIngredientDb { Name = "tortilla", Quantity = 2, Unit = "ounces" }
+        ];
+        await RecipeService.CreateRecipe(recipe);
+
+        var html = await TestServer.GetHtml("/Recipe/1");
+
+        var ingredients = Regex.Matches(html, "<li>(.* - .*)</li>").Select(m => m.Groups[1].Value);
+        Assert.Equal(["tortilla - 2 ounces", "cheese (optional) - 1 cups"], ingredients);
+    }
 }

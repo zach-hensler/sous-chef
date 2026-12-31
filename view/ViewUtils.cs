@@ -1,8 +1,14 @@
+using core.Models.DbModels;
+
 namespace view;
 
 public static class ViewUtils {
     public static string FormatDate(DateTime? date) {
         return date?.ToShortDateString() ?? "";
+    }
+
+    public static string FormatIngredientName(RecipeIngredientDb ingredient) {
+        return ingredient.Optional ? $"{ingredient.Name} (optional)" : ingredient.Name;
     }
 }
 
