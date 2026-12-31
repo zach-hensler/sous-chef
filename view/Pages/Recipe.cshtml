@@ -133,27 +133,26 @@
         </form>
     </dialog>
     <dialog id="@manageDialog">
-        <div class="dialog-button-wrapper">
+        <form class="dialog-button-wrapper">
             @if (Model.Versions.Count > 1) {
-                <a
-                    class="dialog-button-wrapper"
+                <button
+                    class="dialog-button"
                     asp-page="/Compare"
                     asp-route-id1="@Model.Versions[^2].VersionId"
                     asp-route-id2="@Model.Versions[^1].VersionId">
-                    <button class="dialog-button">Compare</button>
-                </a>
+                    Compare
+                </button>
             }
-            <a class="dialog-button-wrapper" asp-page="/Create/Index" asp-route-versionId="@Model.Id">
-                <button class="dialog-button">Edit</button>
-            </a>
+            <button class="dialog-button" asp-page="/Create/Index" asp-route-versionId="@Model.Id">Edit</button>
             <button
                 class="warning dialog-button"
+                type="button"
                 onclick="CloseDialogById('@manageDialog'); OpenDialogById('@deleteDialog')">
                 Delete
             </button>
             <hr/>
-            <button class="dialog-button" onclick="CloseDialogById('@manageDialog')">Close</button>
-        </div>
+            <button class="dialog-button" type="button" onclick="CloseDialogById('@manageDialog')">Close</button>
+        </form>
     </dialog>
     <dialog id="@deleteDialog">
         <form method="post">

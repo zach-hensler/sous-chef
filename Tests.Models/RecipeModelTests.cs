@@ -98,26 +98,20 @@ public class RecipeModelTests: Sequential {
         var dialog = GetManageDialog(await RenderedPage.GetHtml("/Recipe/1"));
 
         Assert.DoesNotContain("Compare", dialog);
-        Assert.Contains("href=\"/Create/1\"", dialog);
+        Assert.Contains("formaction=\"/Create/1\"", dialog);
         Assert.Contains("OpenDialogById('deleteDialog')", dialog);
     }
 
     [Fact]
     public async Task ShouldCompareLatestVersionsWithMultipleVersions() {
         await Setup.ResetAndSetupDatabase();
-        var recipe = Rand.Domain.Requests.CreateRecipeRequest();
-        await RecipeService.CreateRecipe(recipe);
-        await RecipeService.CreateRecipeVersion(new CreateRecipeVersionRequest {
-            PreviousVersionId = new VersionId(1),
-            Recipe = recipe.Recipe,
-            Steps = recipe.Steps,
-            Ingredients = recipe.Ingredients,
-            Message = Rand.Primitive.String()
-        });
+        await RecipeService.CreateRecipe(Rand.Domain.Requests.CreateRecipeRequest());
+        await RecipeService.CreateRecipeVersion(Rand.Domain.Requests.CreateRecipeVersionRequest(new VersionId(1)));
+        await RecipeService.CreateRecipeVersion(Rand.Domain.Requests.CreateRecipeVersionRequest(new VersionId(2)));
 
         var dialog = GetManageDialog(await RenderedPage.GetHtml("/Recipe/2"));
 
-        Assert.Contains("href=\"/Compare/1/2\"", dialog);
-        Assert.Contains("href=\"/Create/2\"", dialog);
+        Assert.Contains("formaction=\"/Compare/2/3\"", dialog);
+        Assert.Contains("formaction=\"/Create/2\"", dialog);
     }
 }
