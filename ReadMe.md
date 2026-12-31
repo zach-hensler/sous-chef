@@ -50,13 +50,20 @@ The next morning, check that `sous-chef-backup.log` has a new `Saved` line. Erro
 Create a folder on the drive and change `BACKUP_DIR` to it, such as `/mnt/usb/sous-chef-backups`. Don't use the mount point itself (`/mnt/usb`): it can still exist when the drive is unplugged, and backups would then go to the Pi without an error.
 
 ### Restore a backup
-This replaces the whole database, so anything added since the backup is lost. Run the script by hand first if you might want the current data back.
+This replaces the whole database, so anything added since the backup is lost.
 
 1. Stop the app with `docker stop <app container>`. The restore can't replace a database that is in use.
-2. Restore the backup, with the same user as `DB_USER`:
+2. Run the script by hand, as in "Check it", so you can get the current data back. This can delete the oldest backup, so copy that one elsewhere first if it is the one you want. If the database is too broken to back up, skip this step.
+3. Check that the backup you want to restore is intact. This prints nothing if it is. If it prints an error, use another backup, because restoring a damaged one loses the current data:
+
+```
+docker exec -i sous-chef-db pg_restore --file=/dev/null < /home/pi/sous-chef-backups/<backup>.dump
+```
+
+4. Restore the backup, with the same user as `DB_USER`:
 
 ```
 docker exec -i sous-chef-db pg_restore --username=postgres --dbname=template1 --clean --if-exists --create --exit-on-error < /home/pi/sous-chef-backups/<backup>.dump
 ```
 
-3. Start the app again with `docker start <app container>`.
+5. Start the app again with `docker start <app container>`.

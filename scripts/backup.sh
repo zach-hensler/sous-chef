@@ -20,7 +20,8 @@ fail() {
 [[ -d "$BACKUP_DIR" ]] || fail "folder $BACKUP_DIR does not exist"
 
 backup="$BACKUP_DIR/sous-chef_$(date +%Y-%m-%d_%H%M%S).dump"
-partial="$backup.partial"
+# A fixed name, so the next run overwrites a copy left behind by a power cut.
+partial="$BACKUP_DIR/sous-chef.partial"
 trap 'rm -f "$partial"' EXIT
 
 docker exec "$CONTAINER" pg_dump --username="$DB_USER" --format=custom "$DB_NAME" > "$partial" \

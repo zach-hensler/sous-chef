@@ -29,27 +29,29 @@ public sealed class BackupScriptTests: Sequential, IDisposable {
         // Postgres can't replace a database while pooled connections to it are open
         NpgsqlConnection.ClearAllPools();
         AssertSucceeded(await Run(
-            """
+            $"""
             docker exec -i "$CONTAINER" pg_restore --username="$DB_USER" --dbname=template1 \
-                --clean --if-exists --create --exit-on-error < "$BACKUP_DIR/$BACKUP"
-            """,
-            new() { ["BACKUP"] = backup }));
+                --clean --if-exists --create --exit-on-error < "$BACKUP_DIR/{backup}"
+            """));
 
         Assert.Equivalent(saved, await RecipeService.GetRecipe(recipe.RecipeId), strict: true);
         await using var restored = new ConnectionFactory(true).GetConnection();
         Assert.Null(await restored.ExecuteScalarAsync<string?>("SELECT to_regclass('added_after_backup')::text"));
     }
 
-    [Fact]
-    public async Task ShouldKeepNewest30Backups() {
+    [Theory]
+    [InlineData(null, 30)]
+    [InlineData("5", 5)]
+    public async Task ShouldKeepNewestBackups(string? keep, int expectedCount) {
         var existing = AddOldBackups(31);
         File.WriteAllText(Path.Combine(_backupDir, "notes.txt"), "");
 
-        AssertSucceeded(await RunBackup());
+        AssertSucceeded(await RunBackup(keep == null ? null : new() { ["KEEP"] = keep }));
 
         var remaining = ListBackups();
-        Assert.Equal(30, remaining.Count);
-        Assert.Equal(existing[2..], remaining[..^1]);
+        Assert.Equal(expectedCount, remaining.Count);
+        // The last one is the new backup
+        Assert.Equal(existing[^(expectedCount - 1)..], remaining[..^1]);
         Assert.True(File.Exists(Path.Combine(_backupDir, "notes.txt")));
     }
 
@@ -117,7 +119,7 @@ public sealed class BackupScriptTests: Sequential, IDisposable {
 
     // Includes unfinished backups, so tests notice any that are left behind
     private List<string> ListBackups() {
-        return Directory.GetFiles(_backupDir, "sous-chef_*")
+        return Directory.GetFiles(_backupDir, "sous-chef*")
             .Select(path => Path.GetFileName(path))
             .Order(StringComparer.Ordinal)
             .ToList();
