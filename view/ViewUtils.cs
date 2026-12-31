@@ -16,6 +16,7 @@ public static class ViewIds {
     public static string CreateSaveDialog = "create-save-dialog"; 
     
     public static string NavMenu = "nav-menu";
+    public static string NavSearchResults = "nav-search-results";
 
     public static string WishlistAddDialog = "wishlist-add-dialog";
     public static string WishlistAddWrapper = "wishlist-add-wrapper";

@@ -80,6 +80,45 @@ header {
   background-color: var(--accent-color-darker );
 }
 
+.nav-search {
+  position: relative;
+  flex: 1;
+  margin: 0 var(--large);
+}
+
+.nav-search input {
+  box-sizing: border-box;
+  width: 100%;
+  font-size: 1rem; /* iPhones zoom in on inputs with text under 16px */
+}
+
+.nav-search-results {
+  position: absolute;
+  right: 0;
+  z-index: 1;
+  box-sizing: border-box;
+  width: 100%;
+  max-height: 50vh;
+  overflow-y: auto;
+  background-color: var(--bg-lighter);
+  border: 2px solid var(--bg-color-darkest);
+  border-radius: var(--border-radius);
+}
+
+.nav-search-results:empty, .nav-search:not(:focus-within) .nav-search-results {
+  display: none;
+}
+
+.nav-search-result {
+  display: block;
+  margin: 0;
+  padding: var(--small);
+}
+
+a.nav-search-result:hover {
+  background-color: var(--bg-color-darker);
+}
+
 .nav-toggle {
   display: none;
   padding: var(--medium) var(--small);
@@ -94,8 +133,8 @@ header {
   box-shadow: none;
 }
 
-/* On mobile, the links are collapsed behind the hamburger button */
-@media screen and (width <= 650px) {
+/* On small screens, the links are collapsed behind the hamburger button */
+@media screen and (width <= 850px) {
   .nav-container {
     flex-wrap: wrap;
     justify-content: flex-start;
@@ -107,6 +146,14 @@ header {
 
   .nav-hero {
     margin: 0;
+  }
+
+  .nav-search {
+    margin: 0 calc(-1 * var(--medium)) 0 0;
+  }
+
+  .nav-search-results {
+    width: 80vw;
   }
 
   .nav-item {

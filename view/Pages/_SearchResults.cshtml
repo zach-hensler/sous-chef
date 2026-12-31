@@ -1,0 +1,13 @@
+@model IndexModel
+
+@if (Model.RecipeData == null) {
+    <p class="nav-search-result">An unexpected error occurred while searching.</p>
+}
+else if (Model.RecipeData.Items.Count == 0) {
+    <p class="nav-search-result">No recipes found.</p>
+}
+else {
+    @foreach (var recipe in Model.RecipeData.Items) {
+        <a class="nav-search-result" asp-page="/Recipe" asp-route-versionId="@recipe.LatestVersionId">@recipe.Name</a>
+    }
+}

@@ -23,4 +23,15 @@ public class IndexModel : PageModel {
         RecipeData = await RecipeService.ListRecipes(RecipesRequest);
         return Partial("_RecipeList", this);
     }
+
+    public async Task<IActionResult> OnGetSearch([FromQuery] string? name) {
+        if (string.IsNullOrWhiteSpace(name)) {
+            return Content("");
+        }
+
+        RecipesRequest.NameFilter = name.Trim();
+        RecipesRequest.SortStrategy = SortStrategies.Alphabetical;
+        RecipeData = await RecipeService.ListRecipes(RecipesRequest);
+        return Partial("_SearchResults", this);
+    }
 }

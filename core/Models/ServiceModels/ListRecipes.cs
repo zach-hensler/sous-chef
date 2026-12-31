@@ -34,5 +34,6 @@ public record ListRecipesRequest {
         SortStrategy = sort;
     }
     public Categories? CategoryFilter { get; set; }
+    public string? NameFilter { get; set; }
     public SortStrategies? SortStrategy { get; set; }
 }
