@@ -1,11 +1,9 @@
 using System.Data.Common;
-using core.Models.DbModels;
 using Dapper;
 
 namespace core.Data;
 
-public record RecipeMonthlyCount {
-    public required RecipeId RecipeId { get; init; }
+public record RecipeMadeCount {
     public required string Name { get; init; }
     public required int Count { get; init; }
     public required float AvgScore { get; init; }
@@ -41,17 +39,33 @@ public static class GetStats {
                 """))
             .ToList();
     }
-    public static async Task<List<RecipeMonthlyCount>> GetRecentRecipeCounts(int months, DbConnection conn) {
-        return (await conn.QueryAsync<RecipeMonthlyCount>(
-                $"""
+    public static async Task<List<RecipeMadeCount>> GetRecentRecipeCounts(int months, DbConnection conn) {
+        return (await conn.QueryAsync<RecipeMadeCount>(
+                """
                 SELECT r.name, AVG(c.rating) as avg_score, count(*)
                 FROM recipe_comments c
                 INNER JOIN recipe_versions v on c.version_id = v.version_id
                 INNER JOIN recipes r on r.recipe_id = v.recipe_id
-                WHERE c.created_at > (now() - INTERVAL '{months} MONTH')
+                WHERE c.created_at > (now() - make_interval(months => @months))
                 GROUP BY r.name, r.recipe_id
                 ORDER BY count(*) DESC;
-                """))
+                """,
+                new { months }))
+            .ToList();
+    }
+    public static async Task<List<RecipeMadeCount>> GetClassics(int monthsSinceMade, DbConnection conn) {
+        return (await conn.QueryAsync<RecipeMadeCount>(
+                """
+                SELECT r.name, AVG(c.rating) as avg_score, count(*)
+                FROM recipe_comments c
+                INNER JOIN recipe_versions v on c.version_id = v.version_id
+                INNER JOIN recipes r on r.recipe_id = v.recipe_id
+                GROUP BY r.name, r.recipe_id
+                HAVING MAX(c.created_at) <= (now() - make_interval(months => @monthsSinceMade))
+                ORDER BY count(*) DESC, avg_score DESC, r.name
+                LIMIT 3;
+                """,
+                new { monthsSinceMade }))
             .ToList();
     }
 }

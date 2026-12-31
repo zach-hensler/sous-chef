@@ -1,0 +1,10 @@
+@model List<core.Data.RecipeMadeCount>
+
+<ol>
+    @foreach (var recipe in Model) {
+        <li>
+            <h3>@recipe.Name</h3>
+            <p>Made @recipe.Count time(s), average score @Math.Round(recipe.AvgScore, 2)</p>
+        </li>
+    }
+</ol>

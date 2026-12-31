@@ -7,8 +7,12 @@ public static class StatService {
         return await Utils.SafeRun(nameof(GetTotalCountsByMonth), async conn =>
             await GetStats.GetTotalCountsByMonth(conn));
     }
-    public static async Task<List<RecipeMonthlyCount>?> GetRecentRecipeCounts(int months) {
+    public static async Task<List<RecipeMadeCount>?> GetRecentRecipeCounts(int months) {
         return await Utils.SafeRun(nameof(GetRecentRecipeCounts), async conn =>
             await GetStats.GetRecentRecipeCounts(months, conn));
+    }
+    public static async Task<List<RecipeMadeCount>?> GetClassics(int monthsSinceMade) {
+        return await Utils.SafeRun(nameof(GetClassics), async conn =>
+            await GetStats.GetClassics(monthsSinceMade, conn));
     }
 }
