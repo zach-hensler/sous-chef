@@ -4,6 +4,7 @@
     ViewData["Title"] = Model.Details?.RecipeMetadata.Name;
     const string deleteDialog = "deleteDialog";
     const string madeItDialog = "madeItDialog";
+    const string manageDialog = "manageDialog";
     const string rating = "rating";
 }
 
@@ -37,18 +38,7 @@
             <h1>@Model.Details.RecipeMetadata.Name</h1>
             <div class="header-action-wrapper">
                 <button class="header-action primary" onclick="OpenDialogById('@madeItDialog')">Review</button>
-                @if (Model.Versions.Count > 1) {
-                    <a
-                        asp-page="/Compare"
-                        asp-route-id1="@Model.Versions[^2].VersionId"
-                        asp-route-id2="@Model.Versions[^1].VersionId">
-                        <button class="header-action">Compare</button>
-                    </a>
-                }
-                <a asp-page="/Create/Index" asp-route-versionId="@Model.Id">
-                    <button class="header-action">Edit</button>
-                </a>
-                <button class="header-action warning" onclick="OpenDialogById('@deleteDialog')">Delete</button>
+                <button class="header-action" onclick="OpenDialogById('@manageDialog')">Manage</button>
             </div>
         </div>
         @if (!string.IsNullOrWhiteSpace(Model.Details.RecipeMetadata.OriginalAuthor)) {
@@ -141,6 +131,29 @@
                 </div>
             </div>
         </form>
+    </dialog>
+    <dialog id="@manageDialog">
+        <div class="dialog-button-wrapper">
+            @if (Model.Versions.Count > 1) {
+                <a
+                    class="dialog-button-wrapper"
+                    asp-page="/Compare"
+                    asp-route-id1="@Model.Versions[^2].VersionId"
+                    asp-route-id2="@Model.Versions[^1].VersionId">
+                    <button class="dialog-button">Compare</button>
+                </a>
+            }
+            <a class="dialog-button-wrapper" asp-page="/Create/Index" asp-route-versionId="@Model.Id">
+                <button class="dialog-button">Edit</button>
+            </a>
+            <button
+                class="warning dialog-button"
+                onclick="CloseDialogById('@manageDialog'); OpenDialogById('@deleteDialog')">
+                Delete
+            </button>
+            <hr/>
+            <button class="dialog-button" onclick="CloseDialogById('@manageDialog')">Close</button>
+        </div>
     </dialog>
     <dialog id="@deleteDialog">
         <form method="post">

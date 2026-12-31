@@ -1,17 +1,12 @@
 using System.Text.RegularExpressions;
-using Microsoft.AspNetCore.Mvc.Testing;
 using Xunit;
 
 namespace PageTests;
 
 public class LayoutTests {
     private static async Task<string> GetNav() {
-        await using var factory = new WebApplicationFactory<Program>()
-            .WithWebHostBuilder(b => b.UseSetting("environment", "Production"));
-        using var client = factory.CreateClient();
-
         // The create page uses the shared layout and doesn't read from the database
-        var html = await client.GetStringAsync("/Create", TestContext.Current.CancellationToken);
+        var html = await RenderedPage.GetHtml("/Create");
         return Regex.Match(html, "<nav.*?</nav>", RegexOptions.Singleline).Value;
     }
 
